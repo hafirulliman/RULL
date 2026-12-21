@@ -270,27 +270,76 @@ never logged).
   (server-side exports). Exports are fast enough in the browser, and the
   activity log already records them.
 
-### Phase 5 — Malaysian tax (planned)
+### Phase 5 — built ✅ (`20261221000500_tax.sql`, `20261221000600_tax_rules_ya2025.sql`)
 
-Tax data belongs to a **person**, not a workspace, so tax tables are keyed by
-`user_id` with RLS `user_id = auth.uid()` — never visible to the other user.
+Tax data belongs to a **person**, not a workspace. Every tax table is keyed by
+`user_id` with RLS `user_id = auth.uid()`, so the other user can never see it,
+even though both of you can be in a shared workspace one day.
 
-| Table | Purpose |
+| Table | Key columns / rules |
 | --- | --- |
-| `tax_rule_sets` | One row per Year of Assessment and version: progressive brackets, relief definitions and limits, rebates, `source_urls`, `verified_at`, `status` (`verified` / `needs_confirmation`). Read-only reference data, changed only by migration. |
-| `tax_profiles` | Per user: residency status, links to their personal/business workspaces. |
-| `tax_years` | Per user per YA: status (draft/estimated/filed). |
-| `tax_income_records` | Employment, business (adjusted income), other income; source links. |
-| `tax_relief_categories` | Relief catalogue per rule set. |
-| `tax_relief_claims` | Amount, **user-confirmed eligibility flag**, linked receipts/documents. |
-| `tax_payments` | PCB/MTD, zakat, instalments. |
-| `tax_calculations` | Immutable snapshot: rule set id + inputs + every step of the calculation (gross → adjusted business income → aggregate → reliefs → chargeable → tax → rebates → PCB/zakat → balance). Historical results stay reproducible after rules change. |
+| `tax_rule_sets` | One row per Year of Assessment (YA) and version: `definition` (tax bands, reliefs and their limits, rebates, notes), `sources` (official LHDN URLs with the date read), `status` (`verified` / `draft` / `withdrawn`), `verified_on`. A `verified` row must have a date and at least one source. Signed-in users can read; **nobody can write from the app**. Rules are added or corrected only by a new migration, and a correction is a new version. |
+| `tax_years` | Per user per YA (one each): residency, marital status, OKU, spouse has no income / is OKU, `status` draft or filed, `filed_on`, `rule_set_id`. The user and YA can't be changed afterwards. A pinned rule set must be a verified one for the same YA. |
+| `tax_income_items` | Employment, business, rental, interest, dividend, pension, other: description, amount ≥ 0, optional source workspace and dates. The source workspace must be one the user belongs to. |
+| `tax_relief_claims` | Relief code (from the rule set), amount or number of children, description, **`confirmed`** (default off), notes. |
+| `tax_payments` | PCB/MTD, instalments (CP500), zakat/fitrah, other: amount > 0, date, reference. |
+| `tax_claim_documents` | Links a claim to receipts (documents) as evidence. You must be a member of the receipt's workspace. |
 
-Rules: no rate, relief limit or rebate goes into `tax_rule_sets` without an
-official LHDN source. Anything unverifiable is stored as
-`needs_confirmation` and the UI says so. Owner drawings from the business are
-never treated as taxable income; business income comes from the business P&L
-(adjusted income). LUMA is an organiser/estimator, not an LHDN filing system.
+A database trigger makes a **filed** year read-only: income, claims and
+payments can't be added, changed or deleted until you reopen it.
+
+**Decisions made while building Phase 5 (in plain language):**
+
+* **The rules are data, the calculator has no tax figures of its own.** Each
+  YA's rates and limits live in a rule set that was copied from LHDN's own
+  documents, with the links shown under the estimate. The calculator
+  (`src/features/tax/engine.ts`) only follows that data. It checks the data
+  against a strict format first; a rule set that fails is never used.
+* **YA 2025 is verified; YA 2026 is not.** YA 2025 (income earned in 2025,
+  filed in 2026) comes from LHDN's tax-rate page and the official Form BE
+  YA 2025 explanatory notes (tax schedule, Part G reliefs G1–G22, rebates in
+  B21, approved gifts in Part F), read on 21 Dec 2026. LHDN had not yet
+  published the YA 2026 notes, so a YA 2026 record shows "Rules for YA 2026
+  aren't verified in LUMA yet". Your income and payments are saved, but no
+  estimate is made.
+* **Checked against LHDN's own example.** The tests load the YA 2025 rule
+  set straight from the migration and reproduce the notes' worked example
+  (chargeable income RM45,500 → tax RM1,230.00), plus the cumulative tax at
+  every step of the published schedule.
+* **Calculation order** (as on Form BE): aggregate income − approved gifts
+  (the 10% limit applied) = total income − reliefs = chargeable income → tax
+  by the resident scale → − rebates (RM400 self and RM400 spouse at
+  RM35,000 or less; zakat, up to the tax) = tax payable − PCB, instalments and
+  other tax paid = **balance to pay or refund**. Exact whole-number
+  arithmetic; tax is rounded to the sen.
+* **Limits are applied for you.** Each relief has its own limit and some share
+  one (e.g. G6–G8 medical together ≤ RM10,000; G2 parents ≤ RM8,000 with
+  the check-up ≤ RM1,000 inside it). The estimate marks a relief "(limited)"
+  when less than claimed was allowed.
+* **You confirm every relief.** Only claims where you ticked "I qualify for
+  this relief and keep the evidence" are counted. Unconfirmed claims are
+  listed and named in a warning. Receipts from any of your workspaces can be
+  attached as evidence.
+* **Business income is your choice.** You can start a business income line
+  from a LUMA business's net profit for that year (a loss counts as zero).
+  LUMA warns that tax needs *statutory* income (adjusted income less capital
+  allowances), which it doesn't calculate. Owner drawings are never income.
+* **What isn't calculated is said, not guessed:** non-resident tax (no
+  verified rate in these sources; the estimate is replaced by a notice), the
+  2% tax on dividends above RM100,000, the umrah departure-levy rebate,
+  section 110 and 132/133 tax credits, tax-exempt income, and gifts with
+  their own limits (libraries, medical equipment, artefacts, paintings).
+* **Filing locks the record.** "Mark as filed" pins the exact rule-set
+  version, so a later correction to the rules never changes a filed estimate.
+  "Reopen" unlocks it.
+* **Changed from the plan:** the person's situation is stored per year on
+  `tax_years` (residency and family change between years) rather than in a
+  separate `tax_profiles` table. There is no `tax_calculations` snapshot: a
+  filed year keeps its inputs and its pinned rule-set version, and the
+  calculator gives the same answer from them every time.
+* **Network access:** reading LHDN's site needed `www.hasil.gov.my` and
+  `ef.hasil.gov.my` to be allowed for the development environment. The app
+  itself never contacts LHDN.
 
 ---
 
@@ -308,8 +357,7 @@ never treated as taxable income; business income comes from the business P&L
 * Touch targets ≥44 px; inputs are 16 px on touch devices (prevents iOS zoom);
   reduced-motion respected; focus rings and dialog focus trapping for keyboard
   users.
-* Modules not built yet show an honest "In development · Phase N" card — no
-  sample numbers.
+* Every module is now built; nothing shows sample numbers.
 
 ---
 
@@ -321,8 +369,8 @@ never treated as taxable income; business income comes from the business P&L
 | 2 Core finance | Accounts, categories, transactions, transfers, recurring, dashboard, budgets | **Done** |
 | 3 Documents | Receipt capture/upload, storage policies, attachments | **Done** |
 | 4 Reports | Analytics, reports, PDF/CSV/XLSX export | **Done** |
-| 5 Tax | Verified LHDN rules, tax profiles, records, calculations | Next |
-| 6 Finalisation | iPhone testing, security review, performance, notifications, production deploy | Planned |
+| 5 Tax | Verified LHDN rules, tax profiles, records, calculations | **Done** |
+| 6 Finalisation | iPhone testing, security review, performance, notifications, production deploy | Next |
 
 ---
 
@@ -345,7 +393,7 @@ never treated as taxable income; business income comes from the business P&L
 | --- | --- | --- |
 | Database rules | 58 new pgTAP tests (92 in total): seeding, currency forced from account, same- and cross-currency transfers, rejections (same account, wrong category kind, zero/negative, cross-workspace), balances, transfers excluded from totals, owner drawings and "From Business" excluded, budgets, month-end recurring dates, duplicate-occurrence protection, tag de-duplication, second user and viewer blocked, workspace deletion | 92/92 pass |
 | API isolation | `npm run verify:isolation` extended to every finance table and view, read/edit/delete by ID, inserting into another workspace, borrowing another user's account, summaries, tagging | 29/29 pass |
-| UI flows (iPhone + desktop dark) | Playwright: first-run prompt → add accounts (incl. credit card owed) → add expense/income/transfer with tags → balances and dashboard totals cross-checked **against the database** (incl. 0.10 + 0.20) → search → edit keeps tags → delete → budgets over/left → recurring overdue → Record creates month-end dates → categories → chart, tooltip and table view → second user sees nothing | 31/31 pass |
+| UI flows (iPhone + desktop dark) | Playwright: first-run prompt → add accounts (incl. credit card owed) → add expense/income/transfer with tags → balances and dashboard totals cross-checked **against the database** (incl. 0.10 + 0.20) → search → edit keeps tags → delete → budgets over/left → recurring overdue → Record creates month-end dates → categories → chart, tooltip and table view → second user sees nothing | 33/33 pass |
 | Phase 1 regression | Phase 1 Playwright suite re-run | 18/18 pass |
 | Production build | Served with production CSP: dashboard chart (lazy-loaded), tooltips and all new pages, no violations | Pass |
 | Unit tests | `npm test`: exact money maths, parsing, formatting, periods | 37/37 pass |
@@ -390,6 +438,21 @@ amount in "Received". The on/off switch knob sat outside its track (it also
 affected the account form). The export libraries were bundled into the main
 download.
 
+## 7e. How Phase 5 was verified
+
+| Check | How | Result |
+| --- | --- | --- |
+| Database rules | 30 new pgTAP tests (182 in total): rule sets need a source and date to be verified and can't be written from the app; one record per person per YA; YA and owner can't change; only a verified rule set for the same YA can be pinned; a filed year blocks adding, changing and deleting; reopening works; a business income source must be your own workspace; the second user can't read, add to, change, delete or link anything of the owner's | 182/182 pass |
+| API isolation | `npm run verify:isolation` extended to every tax table, rule-set writes, using someone else's workspace as an income source, attaching someone else's receipt, and signed-out access | 78/78 pass |
+| Calculator | `npm test`: synthetic rules (bands, limits, shared limits, rebates, zakat, unconfirmed and unknown claims, non-residents) and the **shipped YA 2025 rule set**: LHDN's worked example (RM45,500 → RM1,230.00), every step of the tax schedule, the RM35,000 rebate edge, a realistic family case, the 10% gift limit, the non-resident notice and the dividend warning | 77/77 pass |
+| UI (desktop + iPhone) | Playwright: create YA 2025, married with spouse relief, salary, EPF (limited to RM4,000) with a linked receipt, lifestyle (limited), two children, an unconfirmed claim, PCB and zakat. The estimate matched a hand calculation (chargeable RM72,500, tax RM4,175, payable RM3,875, refund RM325). Non-resident notice; filed = read-only and refused by the database; reopen; YA 2026 shows "not verified"; on iPhone the estimate comes first with no sideways scrolling; the second user sees nothing in the app or through the API | 33/33 pass |
+| Regression | Phase 1 (18/18), Phase 2 (31/31), Phase 3 (34/34), Phase 4 (60/60) browser suites | Pass |
+| Production build | Tax page under the production CSP: no violations; service worker registered | Pass |
+
+Fixed during testing: the iPhone layout put the estimate below a long
+checklist (now first), "per children" wording, and a "RM 0.00" total shown
+for a relief with only an unconfirmed claim.
+
 ---
 
 ## 8. Risks & open items
@@ -398,8 +461,12 @@ download.
    PWA icon is upscaled and slightly soft. Please supply the icon at ≥1024 px
    (ideally SVG) and the wordmark as SVG/large PNG; re-run
    `npm run brand:assets`.
-2. **Tax rules need research per YA** before Phase 5 — nothing will be
-   guessed. Budget announcements can change rules for the coming YA.
+2. **Tax rules need adding each year.** Only YA 2025 is verified. YA 2026
+   must be added from LHDN's YA 2026 Form BE notes once published (Budget
+   2026/2027 changes are expected), as a new migration. The estimate is not
+   an assessment; LHDN's is final. Items listed in Phase 5 as "not
+   calculated" (non-resident tax, dividend tax, departure-levy rebate,
+   s110/s132/s133 credits) are flagged, not estimated.
 3. **Supabase free tier** pauses inactive projects and has no automated
    backups you can restore from. See backup recommendations in `SETUP.md`.
 4. **Auth email delivery.** Supabase's built-in email sender is heavily
@@ -430,3 +497,9 @@ download.
    `npm audit --omit=dev` (what ships to the browser) reports none.
 12. **Offline** use is not a goal for v1; the app shell loads offline but data
    requires a connection.
+13. **Tax records are not in the activity log.** The activity log is per
+   workspace and tax records belong to a person, so changes to tax records
+   aren't logged there. Each row still has `created_at` and `updated_at`.
+14. **Some relief conditions can't be checked by LUMA** (e.g. G11 is for
+   women only, G21(ii) once every three years, G22 only one of (i) or (ii)).
+   They're shown in each relief's help text, and you confirm each claim.

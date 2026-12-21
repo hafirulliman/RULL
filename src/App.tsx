@@ -23,7 +23,7 @@ import { TransactionsPage } from "@/features/transactions/TransactionsPage";
 import { ReceiptsPage } from "@/features/documents/ReceiptsPage";
 import { ReportsPage } from "@/features/reports/ReportsPage";
 import { ExchangeRatesPage } from "@/features/reports/ExchangeRatesPage";
-import { TaxPage } from "@/pages/modules";
+import { TaxPage } from "@/features/tax/TaxPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SetupRequiredPage } from "@/pages/SetupRequiredPage";
 

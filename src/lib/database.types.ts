@@ -550,6 +550,310 @@ export type Database = {
           },
         ];
       };
+      tax_claim_documents: {
+        Row: {
+          claim_id: string;
+          created_at: string;
+          document_id: string;
+          user_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claim_id: string;
+          created_at?: string;
+          document_id: string;
+          user_id?: string;
+          workspace_id: string;
+        };
+        Update: {
+          claim_id?: string;
+          created_at?: string;
+          document_id?: string;
+          user_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tax_claim_documents_claim_id_user_id_fkey";
+            columns: ["claim_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tax_relief_claims";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "tax_claim_documents_document_id_workspace_id_fkey";
+            columns: ["document_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "document_list";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "tax_claim_documents_document_id_workspace_id_fkey";
+            columns: ["document_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["id", "workspace_id"];
+          },
+        ];
+      };
+      tax_income_items: {
+        Row: {
+          amount: number;
+          created_at: string;
+          description: string;
+          id: string;
+          kind: string;
+          notes: string | null;
+          source_from: string | null;
+          source_to: string | null;
+          source_workspace_id: string | null;
+          tax_year_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          description: string;
+          id?: string;
+          kind: string;
+          notes?: string | null;
+          source_from?: string | null;
+          source_to?: string | null;
+          source_workspace_id?: string | null;
+          tax_year_id: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          kind?: string;
+          notes?: string | null;
+          source_from?: string | null;
+          source_to?: string | null;
+          source_workspace_id?: string | null;
+          tax_year_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tax_income_items_source_workspace_id_fkey";
+            columns: ["source_workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tax_income_items_tax_year_id_user_id_fkey";
+            columns: ["tax_year_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tax_years";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      tax_payments: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          kind: string;
+          notes: string | null;
+          paid_on: string | null;
+          reference: string | null;
+          tax_year_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          notes?: string | null;
+          paid_on?: string | null;
+          reference?: string | null;
+          tax_year_id: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          notes?: string | null;
+          paid_on?: string | null;
+          reference?: string | null;
+          tax_year_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tax_payments_tax_year_id_user_id_fkey";
+            columns: ["tax_year_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tax_years";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      tax_relief_claims: {
+        Row: {
+          amount: number;
+          confirmed: boolean;
+          created_at: string;
+          description: string | null;
+          id: string;
+          notes: string | null;
+          relief_code: string;
+          tax_year_id: string;
+          units: number | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount?: number;
+          confirmed?: boolean;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          notes?: string | null;
+          relief_code: string;
+          tax_year_id: string;
+          units?: number | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount?: number;
+          confirmed?: boolean;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          notes?: string | null;
+          relief_code?: string;
+          tax_year_id?: string;
+          units?: number | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tax_relief_claims_tax_year_id_user_id_fkey";
+            columns: ["tax_year_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tax_years";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      tax_rule_sets: {
+        Row: {
+          created_at: string;
+          definition: NonNullable<Json>;
+          id: string;
+          notes: string | null;
+          sources: NonNullable<Json>;
+          status: string;
+          verified_on: string | null;
+          version: number;
+          year_of_assessment: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          definition: NonNullable<Json>;
+          id?: string;
+          notes?: string | null;
+          sources?: NonNullable<Json>;
+          status: string;
+          verified_on?: string | null;
+          version?: number;
+          year_of_assessment: number;
+        };
+        Update: {
+          created_at?: string;
+          definition?: NonNullable<Json>;
+          id?: string;
+          notes?: string | null;
+          sources?: NonNullable<Json>;
+          status?: string;
+          verified_on?: string | null;
+          version?: number;
+          year_of_assessment?: number;
+        };
+        Relationships: [];
+      };
+      tax_years: {
+        Row: {
+          created_at: string;
+          filed_on: string | null;
+          id: string;
+          is_disabled: boolean;
+          marital_status: string;
+          notes: string | null;
+          residency: string;
+          rule_set_id: string | null;
+          spouse_disabled: boolean;
+          spouse_no_income: boolean;
+          status: string;
+          updated_at: string;
+          user_id: string;
+          year_of_assessment: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          filed_on?: string | null;
+          id?: string;
+          is_disabled?: boolean;
+          marital_status?: string;
+          notes?: string | null;
+          residency?: string;
+          rule_set_id?: string | null;
+          spouse_disabled?: boolean;
+          spouse_no_income?: boolean;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+          year_of_assessment: number;
+        };
+        Update: {
+          created_at?: string;
+          filed_on?: string | null;
+          id?: string;
+          is_disabled?: boolean;
+          marital_status?: string;
+          notes?: string | null;
+          residency?: string;
+          rule_set_id?: string | null;
+          spouse_disabled?: boolean;
+          spouse_no_income?: boolean;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+          year_of_assessment?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tax_years_rule_set_id_fkey";
+            columns: ["rule_set_id"];
+            isOneToOne: false;
+            referencedRelation: "tax_rule_sets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       transaction_documents: {
         Row: {
           created_at: string;

@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Download, Plus, Repeat, Shapes, Coins, LogOut, Pencil, Scale } from "lucide-react";
+import { Bell, ChevronRight, Download, Plus, Repeat, Shapes, Coins, LogOut, Pencil } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -278,7 +278,6 @@ function SecuritySection() {
 }
 
 const upcoming = [
-  { icon: Scale, label: "Tax profile", phase: "Phase 5" },
   { icon: Bell, label: "Notifications", phase: "Phase 6" },
 ];
 

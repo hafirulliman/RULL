@@ -33,8 +33,8 @@ const password = `Iso${Math.random().toString(36).slice(2)}A1x`;
 const stamp = Date.now();
 
 let failures = 0;
-const check = (name, ok) => {
-  console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
+const check = (name, ok, detail) => {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? ` (${detail})` : ""}`);
   if (!ok) failures++;
 };
 
@@ -178,6 +178,45 @@ try {
   check("export log accepts only known report types", !!logBad.error);
   const anonRep = await client().rpc("report_lines", { _workspace_id: aPersonal.id, _from: "2026-01-01", _to: "2026-12-31" });
   check("signed-out requests cannot run reports", !!anonRep.error || (anonRep.data?.length ?? 0) === 0);
+
+  // --- Phase 5: tax records are private to each person (not shared by workspace)
+  const rules = await B.c.from("tax_rule_sets").select("id, year_of_assessment").eq("status", "verified");
+  check("any signed-in user can read verified tax rules", !rules.error && rules.data.length > 0);
+  const ruleEdit = await A.c.from("tax_rule_sets").update({ notes: "changed" }).eq("id", rules.data[0].id).select();
+  check("nobody can edit tax rules from the app", !!ruleEdit.error || (ruleEdit.data?.length ?? 0) === 0);
+  const ty = await A.c.from("tax_years").insert({ year_of_assessment: 2025 }).select().single();
+  check("owner can start a tax year", !ty.error && ty.data.user_id === A.id);
+  const inc = await A.c.from("tax_income_items").insert({ tax_year_id: ty.data.id, kind: "employment", description: "Salary", amount: "96000" }).select().single();
+  check("owner can record tax income", !inc.error);
+  const cl = await A.c.from("tax_relief_claims").insert({ tax_year_id: ty.data.id, relief_code: "epf", amount: "4000", confirmed: true }).select().single();
+  check("owner can record a relief claim", !cl.error);
+  const pay = await A.c.from("tax_payments").insert({ tax_year_id: ty.data.id, kind: "pcb", amount: "4200" }).select().single();
+  check("owner can record PCB", !pay.error);
+  const taxDoc = await A.c.from("documents").insert({ workspace_id: aPersonal.id, title: "EPF statement" }).select().single();
+  const link = await A.c.from("tax_claim_documents").insert({ claim_id: cl.data.id, document_id: taxDoc.data.id, workspace_id: aPersonal.id });
+  check("owner can attach own receipt as evidence", !link.error, link.error?.message);
+  for (const t of ["tax_years", "tax_income_items", "tax_relief_claims", "tax_payments", "tax_claim_documents"]) {
+    const r = await B.c.from(t).select("*");
+    check(`second user reads 0 rows of owner's ${t}`, !r.error && r.data.length === 0);
+  }
+  const tyUpd = await B.c.from("tax_years").update({ notes: "x" }).eq("id", ty.data.id).select();
+  check("second user's edit of owner's tax year changes 0 rows", (tyUpd.data?.length ?? 0) === 0);
+  const incDel = await B.c.from("tax_income_items").delete().eq("id", inc.data.id).select();
+  check("second user's delete of owner's tax income removes 0 rows", (incDel.data?.length ?? 0) === 0);
+  const incIns = await B.c.from("tax_income_items").insert({ tax_year_id: ty.data.id, kind: "other", description: "x", amount: "1" });
+  check("second user cannot add income to owner's tax year", !!incIns.error);
+  const tyFor = await B.c.from("tax_years").insert({ year_of_assessment: 2024, user_id: A.id });
+  check("second user cannot create a tax year for the owner", !!tyFor.error);
+  const bTy = await B.c.from("tax_years").insert({ year_of_assessment: 2025 }).select().single();
+  const bInc = await B.c.from("tax_income_items").insert({ tax_year_id: bTy.data.id, kind: "business", description: "x", amount: "1", source_workspace_id: aPersonal.id });
+  check("second user cannot use owner's workspace as an income source", !!bInc.error);
+  const bCl = await B.c.from("tax_relief_claims").insert({ tax_year_id: bTy.data.id, relief_code: "epf", amount: "1" }).select().single();
+  const bLinkTax = await B.c.from("tax_claim_documents").insert({ claim_id: bCl.data.id, document_id: taxDoc.data.id, workspace_id: aPersonal.id });
+  check("second user cannot attach owner's receipt to their own claim", !!bLinkTax.error);
+  const anonTax = await client().from("tax_years").select("*");
+  check("signed-out requests cannot read tax years", !!anonTax.error || anonTax.data.length === 0);
+  const incAfter = await A.c.from("tax_income_items").select("amount").eq("id", inc.data.id).single();
+  check("owner's tax income unchanged", Number(incAfter.data?.amount) === 96000);
 
   const after = await A.c.from("workspaces").select("name").eq("id", aPersonal.id).single();
   check("owner's data unchanged", after.data?.name === aPersonal.name);

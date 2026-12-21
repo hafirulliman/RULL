@@ -21,8 +21,8 @@ Supabase (Postgres, Auth, Storage, RLS) · Vercel.
 | 2 Core finance | Accounts, categories, transactions, transfers, recurring, budgets, dashboard | ✅ Done |
 | 3 Documents | Receipt capture & storage | ✅ Done |
 | 4 Reports | P&L, cash flow, monthly, ledger; PDF/Excel/CSV export | ✅ Done |
-| 5 Tax | Malaysian income tax module | ⏭ Next |
-| 6 Finalisation | iPhone testing, hardening, production | Planned |
+| 5 Tax | Malaysian income tax estimate (YA 2025 rules verified against LHDN) | ✅ Done |
+| 6 Finalisation | iPhone testing, hardening, production | ⏭ Next |
 
 ## Quick start
 

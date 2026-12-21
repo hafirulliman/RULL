@@ -1,0 +1,15 @@
+node_modules
+dist
+dev-dist
+*.local
+.env
+.env.*
+!.env.example
+.vercel
+.DS_Store
+*.log
+coverage
+# Supabase local state
+supabase/.temp
+supabase/.branches
+supabase/functions/.env

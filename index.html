@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-MY">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>LUMA</title>
+    <meta name="description" content="LUMA — personal and business finance." />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="LUMA" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <script>
+      // Apply the saved theme before first paint to avoid a light/dark flash.
+      (function () {
+        try {
+          var t = localStorage.getItem("luma.theme") || "system";
+          var dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      /* Inline so the splash renders before the app's CSS bundle loads. */
+      html { background: #ffffff; }
+      html.dark { background: #131315; }
+      .luma-splash { position: fixed; inset: 0; display: grid; place-items: center; }
+      .luma-splash img { border-radius: 22%; box-shadow: 0 12px 32px -8px rgb(16 16 20 / 0.18); }
+    </style>
+  </head>
+  <body>
+    <!-- Splash: visible until React mounts and replaces #root's content. -->
+    <div id="root">
+      <div class="luma-splash" aria-label="Loading LUMA" role="status">
+        <img src="/brand/luma-icon-256.png" alt="" width="88" height="88" />
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

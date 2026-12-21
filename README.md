@@ -1,0 +1,52 @@
+<p align="center">
+  <img src="public/brand/luma-icon-256.png" width="88" alt="LUMA icon" /><br/><br/>
+  <img src="public/brand/luma-wordmark.png" height="36" alt="LUMA" />
+</p>
+
+# LUMA — Personal & Business Finance
+
+A private, installable web app (PWA) for managing personal finances, a
+business's finances, receipts, reports and Malaysian income-tax records.
+Built for two users, each with a private personal workspace; the owner also
+has a business workspace.
+
+**Stack:** React · TypeScript · Vite · Tailwind CSS · TanStack Query ·
+Supabase (Postgres, Auth, Storage, RLS) · Vercel.
+
+## Status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 Foundation | Design system, branding, responsive shell, auth, workspaces, RLS | ✅ Done |
+| 2 Core finance | Accounts, categories, transactions, transfers, budgets, dashboard | ⏭ Next |
+| 3 Documents | Receipt capture & storage | Planned |
+| 4 Reports | Reports & exports | Planned |
+| 5 Tax | Malaysian income tax module | Planned |
+| 6 Finalisation | iPhone testing, hardening, production | Planned |
+
+## Quick start
+
+```bash
+npm install
+npx supabase start            # local backend (Docker)
+cp .env.example .env.local    # fill in values from `npx supabase status`
+npm run dev
+```
+
+Production setup (Supabase project, creating the two accounts, Vercel,
+backups): **[docs/SETUP.md](docs/SETUP.md)**.
+Architecture, database plan and roadmap: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## Security model in one paragraph
+
+The browser only holds Supabase's publishable key. Every table has Row Level
+Security: the database itself decides which rows a signed-in user can see, so
+editing IDs in the browser or calling the API directly can't reach someone
+else's data. Personal workspaces can never be shared (enforced by a database
+trigger). Access is verified by pgTAP tests (`npm run db:test`) and a
+real-API isolation check (`npm run verify:isolation`).
+
+## Disclaimer
+
+LUMA helps organise records and estimate Malaysian income tax. It is not an
+official LHDN filing system and does not give tax advice.

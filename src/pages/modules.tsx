@@ -1,21 +1,5 @@
-import { BarChart3, Scale } from "lucide-react";
+import { Scale } from "lucide-react";
 import { ComingSoon } from "./ComingSoon";
-
-export const ReportsPage = () => (
-  <ComingSoon
-    title="Reports"
-    icon={BarChart3}
-    phase="Phase 4"
-    summary="Income, expense, cash-flow and profit & loss reports calculated from your actual records."
-    planned={[
-      "Monthly and yearly summaries",
-      "Category breakdown",
-      "Business profit & loss",
-      "Owner withdrawals kept separate",
-      "Export to PDF, CSV and Excel",
-    ]}
-  />
-);
 
 export const TaxPage = () => (
   <ComingSoon

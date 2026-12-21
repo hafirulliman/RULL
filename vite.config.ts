@@ -5,6 +5,9 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  // Export libraries are loaded on demand; pre-bundle them so the dev server
+  // doesn't reload the page the first time someone exports.
+  optimizeDeps: { include: ["jspdf", "jspdf-autotable", "write-excel-file/universal-single-thread"] },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
@@ -57,7 +60,9 @@ export default defineConfig({
             { name: "supabase", test: /node_modules[\\/]@supabase[\\/]/ },
             // Charts load on demand (dashboard/reports), not on first paint.
             { name: "charts", test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|es-toolkit|decimal\.js-light|immer|reselect|@reduxjs|redux[^\\/]*|react-redux|use-sync-external-store|eventemitter3|tiny-invariant)[\\/]/ },
-            { name: "vendor", test: /node_modules[\\/]/ },
+            // Export libraries (PDF/Excel) and their dependencies are left out of
+            // "vendor" so they download only when someone exports a report.
+            { name: "vendor", test: /node_modules[\\/](?!(jspdf|jspdf-autotable|write-excel-file|fflate|fast-png|iobuffer|pako|canvg|html2canvas|dompurify|core-js|raf|rgbcolor|stackblur-canvas|svg-pathdata|performance-now|css-line-break|text-segmentation|base64-arraybuffer|utrie|@babel)[\\/])/ },
           ],
         },
       },

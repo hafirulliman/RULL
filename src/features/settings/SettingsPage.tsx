@@ -278,8 +278,6 @@ function SecuritySection() {
 }
 
 const upcoming = [
-  { icon: Download, label: "Data export", phase: "Phase 4" },
-  { icon: Coins, label: "Exchange rates you enter for combined reports", phase: "Phase 4" },
   { icon: Scale, label: "Tax profile", phase: "Phase 5" },
   { icon: Bell, label: "Notifications", phase: "Phase 6" },
 ];
@@ -289,6 +287,8 @@ function FinanceSection() {
   const links = [
     { to: "/settings/categories", icon: Shapes, label: "Categories", hint: "Income and expense categories, and how they count in totals" },
     { to: "/recurring", icon: Repeat, label: "Recurring transactions", hint: "Salary, bills, instalments and subscriptions" },
+    { to: "/settings/exchange-rates", icon: Coins, label: "Exchange rates", hint: "Rates you enter, used only for combined-currency reports" },
+    { to: "/reports", icon: Download, label: "Reports and data export", hint: "Profit & loss, cash flow and transactions as PDF, Excel or CSV" },
   ];
   return (
     <Section title="Finance" description={`For ${active.workspace.name}.`}>

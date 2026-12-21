@@ -220,14 +220,55 @@ never logged).
 * The service worker never caches receipts or API responses, so private
   files are not left in the browser's offline cache.
 
-### Phase 4 — reports (planned)
+### Phase 4 — built ✅ (`20261221000400_reports.sql`)
 
-* SQL functions returning report datasets (income, expense, P&L, cash flow,
-  balances, category breakdown, monthly/yearly) for a workspace + date range.
-* CSV and XLSX generated in the browser from those datasets; PDF via a
-  print-optimised report layout (or an Edge Function if needed).
-* `financial_snapshots` (period close figures) and `export_jobs` (audit of
-  exports) as needed.
+| Table / object | Key columns / rules |
+| --- | --- |
+| `exchange_rates` | workspace, `currency`, `rate numeric(20,10) > 0` ("1 unit = rate × base currency"), `effective_date`, note. One rate per currency per date. The base currency is refused. Members read; editors add, change and delete. |
+| `report_lines(ws, from, to)` | Income and expense totals per category, treatment and currency. Transfers are never included. Uncategorised items are grouped as "Uncategorised". |
+| `report_account_activity(ws, from, to)` | Per account: opening balance, money in, money out, transfers in and out (cross-currency transfers use the amount received), closing balance. Closing balances match `account_balances`. |
+| `log_export(ws, report, format, from, to)` | Records an export in `activity_logs` (`report.exported`): report type, format and dates only, never amounts. Only members, only known report types and formats. |
+
+**Decisions made while building Phase 4 (in plain language):**
+
+* **One report model for screen and files.** Each report is built once from
+  database totals into a single table structure. The screen, CSV, Excel and
+  PDF all draw that same table, so an export can't show different numbers
+  from what you saw.
+* **Totals come from the database.** PostgreSQL adds the amounts (exact
+  `numeric`). The browser only adds those totals with whole-number
+  arithmetic, never floating point.
+* **Profit & loss (business) / Income statement (personal):** income and
+  expenses by category, net profit or net savings, % of section, and an
+  optional comparison with the previous period of the same length. Owner
+  contributions and drawings are listed separately, under "Owner movements
+  (not part of profit)". Categories marked "excluded" are shown under "Not
+  counted in totals". Transfers are left out completely.
+* **Cash flow:** opening, money in, money out, transfers in and out, and
+  closing for every account. Money in and out include everything, including
+  owner movements and excluded categories, so the balances add up.
+* **Monthly:** income, expenses, net and savings rate (margin for business)
+  per month, with the chart.
+* **Transactions:** the full ledger. The screen shows the first 200; exports
+  include everything, read 1,000 rows at a time.
+* **Currencies are never mixed silently.** Each report shows one currency at
+  a time ("MYR only", "KRW only"). "All in MYR (your rates)" appears only
+  after you enter a rate yourself under Settings → Exchange rates. It uses
+  the latest rate on or before the end of the period, converts exactly
+  (BigInt, rounded half away from zero), lists every rate it used, and names
+  any currency it had to leave out. LUMA never fetches rates.
+* **Exports are made on your device.** CSV is RFC 4180 with a UTF-8 BOM so
+  Excel shows "₩" and non-English text. Text that starts with `= + - @` gets
+  a leading apostrophe so a spreadsheet can't run it as a formula (CSV
+  injection). Excel files hold real numbers with currency-aware formats.
+  PDFs are A4 with the LUMA wordmark (unaltered, aspect ratio kept), page
+  numbers, and "Not an official or audited statement". On iPhone the share
+  sheet opens ("Save to Files", Mail…); elsewhere the file downloads.
+* **The PDF and Excel libraries load only when you export.** They are kept
+  out of the main bundle.
+* **Deferred:** `financial_snapshots` (closing a period) and `export_jobs`
+  (server-side exports). Exports are fast enough in the browser, and the
+  activity log already records them.
 
 ### Phase 5 — Malaysian tax (planned)
 
@@ -279,8 +320,8 @@ never treated as taxable income; business income comes from the business P&L
 | 1 Foundation | Architecture, design system, brand assets, responsive shell, auth, workspaces + switching, Supabase integration, RLS, tests | **Done** |
 | 2 Core finance | Accounts, categories, transactions, transfers, recurring, dashboard, budgets | **Done** |
 | 3 Documents | Receipt capture/upload, storage policies, attachments | **Done** |
-| 4 Reports | Analytics, reports, PDF/CSV/XLSX export | Next |
-| 5 Tax | Verified LHDN rules, tax profiles, records, calculations | Planned |
+| 4 Reports | Analytics, reports, PDF/CSV/XLSX export | **Done** |
+| 5 Tax | Verified LHDN rules, tax profiles, records, calculations | Next |
 | 6 Finalisation | iPhone testing, security review, performance, notifications, production deploy | Planned |
 
 ---
@@ -331,6 +372,26 @@ audit trigger.
 
 ---
 
+## 7d. How Phase 4 was verified
+
+| Check | How | Result |
+| --- | --- | --- |
+| Database rules | 28 new pgTAP tests (152 in total): P&L totals match `period_summary`, owner drawings and contributions reported separately, no transfer lines, currencies kept apart, opening and closing balances (closing = live balance; one period's closing = the next one's opening), exchange-rate rules, export log, second user blocked | 152/152 pass |
+| API isolation | `npm run verify:isolation` extended to exchange rates (read, edit, insert), all report functions, the export log and signed-out access | 60/60 pass |
+| UI + files (desktop + iPhone) | Playwright on a seeded business with known numbers. P&L, KRW-only, combined view with a user-entered rate, cash flow, monthly, ledger and last year all checked on screen **against the database**. Every export downloaded and opened: CSV parsed (BOM, quoting, formula guard, Korean text, KRW without decimals, cross-currency transfer), Excel read with openpyxl (numbers, formats, dates, bold totals), PDF read with pdftotext/pypdf (figures, footer, disclaimer, wordmark embedded at its original 755×203). Exports logged without amounts. Rate validation and duplicate-date message. No sideways scrolling on iPhone. Second user sees nothing. | 60/60 pass |
+| Regression | Phase 1 (18/18), Phase 2 (31/31), Phase 3 (34/34) browser suites | Pass |
+| Production build | Production CSP: PDF, Excel and CSV exports work (no `eval`, logo loads), no violations; service worker caches no API data | Pass |
+| Unit tests | `npm test`: CSV escaping, exact conversion and rounding, export number formats, P&L, cash flow, monthly builders, previous period, rate selection, file names | 60/60 pass |
+
+Bugs found by this testing and fixed before commit: in the ledger export, a
+cross-currency transfer's received amount was formatted in the sending
+currency (9,000 KRW as "9000.00"); same-currency transfers repeated their
+amount in "Received". The on/off switch knob sat outside its track (it also
+affected the account form). The export libraries were bundled into the main
+download.
+
+---
+
 ## 8. Risks & open items
 
 1. **Brand asset resolution.** The supplied icon is 440×440 px, so the 512 px
@@ -358,5 +419,14 @@ audit trigger.
    declared type on the server; the server does not re-read file contents.
    Files are only ever served back with their stored image/PDF type through
    short-lived links, so a disguised file cannot run as a web page.
-9. **Offline** use is not a goal for v1; the app shell loads offline but data
+9. **PDF characters.** PDFs use the built-in Helvetica font, which covers
+   English and Western European text only. Other characters (e.g. Korean
+   names, emoji) print as "?" and the PDF says so; CSV and Excel keep them.
+   Embedding a full Unicode font would add about 1 MB to each export.
+10. **Exchange rates are yours.** Combined-currency reports are only as right
+   as the rates entered; each report lists the rates it used.
+11. **Development-tool advisories.** `npm audit` reports moderate issues in
+   build-only packages (glob/minimatch, used by the PWA build tool workbox-build).
+   `npm audit --omit=dev` (what ships to the browser) reports none.
+12. **Offline** use is not a goal for v1; the app shell loads offline but data
    requires a connection.

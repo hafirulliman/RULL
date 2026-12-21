@@ -21,7 +21,9 @@ import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { RecurringPage } from "@/features/recurring/RecurringPage";
 import { TransactionsPage } from "@/features/transactions/TransactionsPage";
 import { ReceiptsPage } from "@/features/documents/ReceiptsPage";
-import { ReportsPage, TaxPage } from "@/pages/modules";
+import { ReportsPage } from "@/features/reports/ReportsPage";
+import { ExchangeRatesPage } from "@/features/reports/ExchangeRatesPage";
+import { TaxPage } from "@/pages/modules";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SetupRequiredPage } from "@/pages/SetupRequiredPage";
 
@@ -57,6 +59,7 @@ const router = createBrowserRouter([
           { path: "tax", element: <TaxPage /> },
           { path: "settings", element: <SettingsPage /> },
           { path: "settings/categories", element: <CategoriesPage /> },
+          { path: "settings/exchange-rates", element: <ExchangeRatesPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

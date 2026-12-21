@@ -157,6 +157,28 @@ try {
   await A.c.from("documents").delete().eq("id", doc.data.id);
   await A.c.storage.from("receipts").remove([path]);
 
+  // --- Phase 4: reports and exchange rates
+  const rate = await A.c.from("exchange_rates").insert({ workspace_id: aPersonal.id, currency: "KRW", rate: "0.0032", effective_date: "2026-12-01" }).select().single();
+  check("owner can save an exchange rate", !rate.error && String(rate.data?.rate) === "0.0032");
+  const rRead = await B.c.from("exchange_rates").select("*").eq("workspace_id", aPersonal.id);
+  check("second user reads 0 of owner's exchange rates", !rRead.error && rRead.data.length === 0);
+  const rUpd = await B.c.from("exchange_rates").update({ rate: "9" }).eq("id", rate.data.id).select();
+  check("second user's edit of owner's rate changes 0 rows", (rUpd.data?.length ?? 0) === 0);
+  const rIns = await B.c.from("exchange_rates").insert({ workspace_id: aPersonal.id, currency: "USD", rate: "4", effective_date: "2026-12-01" });
+  check("second user cannot add a rate to owner's workspace", !!rIns.error);
+  for (const fn of ["report_lines", "report_account_activity", "monthly_totals"]) {
+    const r = await B.c.rpc(fn, { _workspace_id: aPersonal.id, _from: "2026-01-01", _to: "2026-12-31" });
+    check(`second user's ${fn} of owner's workspace is empty`, !r.error && (r.data?.length ?? 0) === 0);
+  }
+  const own4 = await A.c.rpc("report_lines", { _workspace_id: aPersonal.id, _from: "2026-01-01", _to: "2026-12-31" });
+  check("owner's own report has their data", !own4.error && own4.data.length > 0);
+  const logB = await B.c.rpc("log_export", { _workspace_id: aPersonal.id, _report: "transactions", _format: "csv", _from: "2026-01-01", _to: "2026-12-31" });
+  check("second user cannot log exports in owner's workspace", !!logB.error);
+  const logBad = await A.c.rpc("log_export", { _workspace_id: aPersonal.id, _report: "<script>", _format: "csv", _from: "2026-01-01", _to: "2026-12-31" });
+  check("export log accepts only known report types", !!logBad.error);
+  const anonRep = await client().rpc("report_lines", { _workspace_id: aPersonal.id, _from: "2026-01-01", _to: "2026-12-31" });
+  check("signed-out requests cannot run reports", !!anonRep.error || (anonRep.data?.length ?? 0) === 0);
+
   const after = await A.c.from("workspaces").select("name").eq("id", aPersonal.id).single();
   check("owner's data unchanged", after.data?.name === aPersonal.name);
 } catch (e) {

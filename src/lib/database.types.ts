@@ -337,6 +337,51 @@ export type Database = {
           },
         ];
       };
+      exchange_rates: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          effective_date: string;
+          id: string;
+          note: string | null;
+          rate: number;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          effective_date?: string;
+          id?: string;
+          note?: string | null;
+          rate: number;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          effective_date?: string;
+          id?: string;
+          note?: string | null;
+          rate?: number;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "exchange_rates_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_path: string | null;
@@ -938,6 +983,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      log_export: {
+        Args: {
+          _format: string;
+          _from: string;
+          _report: string;
+          _to: string;
+          _workspace_id: string;
+        };
+        Returns: undefined;
+      };
       monthly_totals: {
         Args: { _from: string; _to: string; _workspace_id: string };
         Returns: {
@@ -968,6 +1023,37 @@ export type Database = {
           _start: string;
         };
         Returns: string;
+      };
+      report_account_activity: {
+        Args: { _from: string; _to: string; _workspace_id: string };
+        Returns: {
+          account_id: string;
+          archived: boolean;
+          closing: number;
+          currency: string;
+          money_in: number;
+          money_out: number;
+          name: string;
+          opening: number;
+          transaction_count: number;
+          transfers_in: number;
+          transfers_out: number;
+          type: Database["public"]["Enums"]["account_type"];
+        }[];
+      };
+      report_lines: {
+        Args: { _from: string; _to: string; _workspace_id: string };
+        Returns: {
+          category_id: string;
+          color: string;
+          currency: string;
+          icon: string;
+          name: string;
+          total: number;
+          transaction_count: number;
+          treatment: Database["public"]["Enums"]["report_treatment"];
+          type: Database["public"]["Enums"]["transaction_type"];
+        }[];
       };
       set_transaction_tags: {
         Args: { _names: string[]; _transaction_id: string };

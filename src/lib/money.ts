@@ -143,3 +143,49 @@ export function currencySymbol(currency: string): string {
     return currency;
   }
 }
+
+const RATE_SCALE = 10n ** 10n; // exchange rates are stored as numeric(20,10)
+
+function rateUnits(rate: number | string): bigint {
+  const s = typeof rate === "number" ? rate.toFixed(10) : rate.trim();
+  const m = /^(\d+)(?:\.(\d+))?$/.exec(s);
+  if (!m) throw new Error(`Invalid rate: ${s}`);
+  return BigInt(m[1]!) * RATE_SCALE + BigInt((m[2] ?? "").padEnd(10, "0").slice(0, 10) || "0");
+}
+
+/**
+ * Convert an amount with a rate the user entered (1 unit = `rate` base units).
+ * Exact: BigInt multiplication, rounded half away from zero to 4 decimals.
+ */
+export function convertAmount(value: number | string | null | undefined, rate: number | string): string {
+  const product = toUnits(value) * rateUnits(rate);
+  const neg = product < 0n;
+  const abs = neg ? -product : product;
+  const rounded = (abs + RATE_SCALE / 2n) / RATE_SCALE;
+  return fromUnits(neg ? -rounded : rounded);
+}
+
+/**
+ * Plain decimal string rounded to the currency's decimals, e.g. "-1234.50"
+ * (KRW: "31000"). For exports: no symbols, no thousands separators.
+ */
+export function toCurrencyDecimal(value: number | string | null | undefined, currency: string): string {
+  const d = currencyDecimals(currency);
+  const units = toUnits(value);
+  const step = 10n ** BigInt(4 - d);
+  const neg = units < 0n;
+  const abs = neg ? -units : units;
+  const r = ((abs + step / 2n) / step) * step;
+  const s = fromUnits(neg && r !== 0n ? -r : r);
+  const [int, frac = ""] = s.split(".");
+  return d === 0 ? int! : `${int}.${frac.slice(0, d)}`;
+}
+
+/** "1,234.50" / "-1,234.50" with ASCII minus and no symbol (PDF-safe). */
+export function formatPlain(value: number | string | null | undefined, currency: string): string {
+  const s = toCurrencyDecimal(value, currency);
+  const neg = s.startsWith("-");
+  const [int, frac] = (neg ? s.slice(1) : s).split(".");
+  const grouped = int!.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${neg ? "-" : ""}${grouped}${frac !== undefined ? `.${frac}` : ""}`;
+}

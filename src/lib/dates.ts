@@ -1,6 +1,6 @@
 /** Dates are calendar dates (yyyy-mm-dd) in the user's local time zone. */
 
-export type PeriodPreset = "this_month" | "last_month" | "last_3_months" | "last_6_months" | "this_year" | "custom";
+export type PeriodPreset = "this_month" | "last_month" | "last_3_months" | "last_6_months" | "this_year" | "last_year" | "custom";
 
 export interface Period {
   preset: PeriodPreset;
@@ -14,6 +14,7 @@ export const periodLabels: Record<PeriodPreset, string> = {
   last_3_months: "Last 3 months",
   last_6_months: "Last 6 months",
   this_year: "This year",
+  last_year: "Last year",
   custom: "Custom range",
 };
 
@@ -60,6 +61,8 @@ export function resolvePeriod(preset: PeriodPreset, now = new Date(), custom?: {
       return { preset, from: toISODate(addMonths(som, -5)), to: toISODate(endOfMonth(now)) };
     case "this_year":
       return { preset, from: `${now.getFullYear()}-01-01`, to: `${now.getFullYear()}-12-31` };
+    case "last_year":
+      return { preset, from: `${now.getFullYear() - 1}-01-01`, to: `${now.getFullYear() - 1}-12-31` };
     case "custom": {
       const from = custom?.from ?? toISODate(som);
       const to = custom?.to ?? toISODate(endOfMonth(now));

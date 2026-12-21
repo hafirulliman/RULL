@@ -20,8 +20,8 @@ Supabase (Postgres, Auth, Storage, RLS) · Vercel.
 | 1 Foundation | Design system, branding, responsive shell, auth, workspaces, RLS | ✅ Done |
 | 2 Core finance | Accounts, categories, transactions, transfers, recurring, budgets, dashboard | ✅ Done |
 | 3 Documents | Receipt capture & storage | ✅ Done |
-| 4 Reports | Reports & exports | ⏭ Next |
-| 5 Tax | Malaysian income tax module | Planned |
+| 4 Reports | P&L, cash flow, monthly, ledger; PDF/Excel/CSV export | ✅ Done |
+| 5 Tax | Malaysian income tax module | ⏭ Next |
 | 6 Finalisation | iPhone testing, hardening, production | Planned |
 
 ## Quick start

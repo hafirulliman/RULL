@@ -1,47 +1,5 @@
-import { ArrowLeftRight, BarChart3, Landmark, PiggyBank, ReceiptText, Scale } from "lucide-react";
+import { BarChart3, ReceiptText, Scale } from "lucide-react";
 import { ComingSoon } from "./ComingSoon";
-
-export const TransactionsPage = () => (
-  <ComingSoon
-    title="Transactions"
-    icon={ArrowLeftRight}
-    phase="Phase 2"
-    summary="Record income, expenses and transfers. Transfers move money between your accounts and are never counted as income or spending."
-    planned={[
-      "Add, edit and delete with confirmation",
-      "Search, filter and sort",
-      "Categories, tags and notes",
-      "Receipts attached to transactions",
-      "Recurring income and bills",
-      "Exact decimal amounts (no rounding drift)",
-    ]}
-  />
-);
-
-export const AccountsPage = () => (
-  <ComingSoon
-    title="Accounts"
-    icon={Landmark}
-    phase="Phase 2"
-    summary="Cash, bank, savings, e-wallet and credit card accounts. Balances are always calculated from the opening balance plus recorded transactions."
-    planned={[
-      "Multiple accounts per workspace",
-      "MYR, KRW and other currencies",
-      "Archive without losing history",
-      "Live balances from real records",
-    ]}
-  />
-);
-
-export const BudgetsPage = () => (
-  <ComingSoon
-    title="Budgets"
-    icon={PiggyBank}
-    phase="Phase 2"
-    summary="Monthly and per-category spending limits with progress and overspending alerts."
-    planned={["Monthly total limit", "Per-category budgets", "Remaining budget", "Overspending alerts"]}
-  />
-);
 
 export const ReceiptsPage = () => (
   <ComingSoon

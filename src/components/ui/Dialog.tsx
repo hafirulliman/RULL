@@ -3,6 +3,9 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
+// Open dialogs, topmost last: only the topmost reacts to Escape/Tab.
+const stack: symbol[] = [];
+
 /**
  * Responsive dialog: a bottom sheet on phones (easy to reach one-handed),
  * a centred modal on larger screens.
@@ -29,6 +32,8 @@ export function Dialog({
 
   useEffect(() => {
     if (!open) return;
+    const me = Symbol("dialog");
+    stack.push(me);
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
@@ -42,6 +47,7 @@ export function Dialog({
     const t = window.setTimeout(focusFirst, 30);
 
     const onKey = (e: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== me) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         onClose();
@@ -66,6 +72,7 @@ export function Dialog({
     return () => {
       window.clearTimeout(t);
       document.removeEventListener("keydown", onKey);
+      stack.splice(stack.indexOf(me), 1);
       document.body.style.overflow = overflow;
       previouslyFocused?.focus?.();
     };

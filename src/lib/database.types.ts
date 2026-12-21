@@ -23,6 +23,66 @@ export type Database = {
   };
   public: {
     Tables: {
+      accounts: {
+        Row: {
+          archived_at: string | null;
+          color: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          id: string;
+          include_in_total: boolean;
+          name: string;
+          opening_balance: number;
+          opening_date: string;
+          sort_order: number;
+          type: Database["public"]["Enums"]["account_type"];
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          color?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          id?: string;
+          include_in_total?: boolean;
+          name: string;
+          opening_balance?: number;
+          opening_date?: string;
+          sort_order?: number;
+          type: Database["public"]["Enums"]["account_type"];
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          color?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          id?: string;
+          include_in_total?: boolean;
+          name?: string;
+          opening_balance?: number;
+          opening_date?: string;
+          sort_order?: number;
+          type?: Database["public"]["Enums"]["account_type"];
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "accounts_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       activity_logs: {
         Row: {
           action: string;
@@ -65,6 +125,103 @@ export type Database = {
           },
         ];
       };
+      budgets: {
+        Row: {
+          alert_percent: number;
+          amount: number;
+          category_id: string | null;
+          created_at: string;
+          id: string;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alert_percent?: number;
+          amount: number;
+          category_id?: string | null;
+          created_at?: string;
+          id?: string;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          alert_percent?: number;
+          amount?: number;
+          category_id?: string | null;
+          created_at?: string;
+          id?: string;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "budgets_category_id_workspace_id_fkey";
+            columns: ["category_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "budgets_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      categories: {
+        Row: {
+          archived_at: string | null;
+          color: string | null;
+          created_at: string;
+          icon: string | null;
+          id: string;
+          kind: Database["public"]["Enums"]["category_kind"];
+          name: string;
+          sort_order: number;
+          treatment: Database["public"]["Enums"]["report_treatment"];
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          color?: string | null;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["category_kind"];
+          name: string;
+          sort_order?: number;
+          treatment?: Database["public"]["Enums"]["report_treatment"];
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          color?: string | null;
+          created_at?: string;
+          icon?: string | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["category_kind"];
+          name?: string;
+          sort_order?: number;
+          treatment?: Database["public"]["Enums"]["report_treatment"];
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "categories_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_path: string | null;
@@ -89,6 +246,301 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      recurring_transactions: {
+        Row: {
+          account_id: string;
+          amount: number;
+          category_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          end_date: string | null;
+          frequency: Database["public"]["Enums"]["recurrence_frequency"];
+          id: string;
+          interval_count: number;
+          next_due_date: string | null;
+          notes: string | null;
+          occurrences_done: number;
+          paused: boolean;
+          start_date: string;
+          transfer_account_id: string | null;
+          transfer_amount: number | null;
+          type: Database["public"]["Enums"]["transaction_type"];
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount: number;
+          category_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          end_date?: string | null;
+          frequency: Database["public"]["Enums"]["recurrence_frequency"];
+          id?: string;
+          interval_count?: number;
+          next_due_date?: string | null;
+          notes?: string | null;
+          occurrences_done?: number;
+          paused?: boolean;
+          start_date: string;
+          transfer_account_id?: string | null;
+          transfer_amount?: number | null;
+          type: Database["public"]["Enums"]["transaction_type"];
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          account_id?: string;
+          amount?: number;
+          category_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          end_date?: string | null;
+          frequency?: Database["public"]["Enums"]["recurrence_frequency"];
+          id?: string;
+          interval_count?: number;
+          next_due_date?: string | null;
+          notes?: string | null;
+          occurrences_done?: number;
+          paused?: boolean;
+          start_date?: string;
+          transfer_account_id?: string | null;
+          transfer_amount?: number | null;
+          type?: Database["public"]["Enums"]["transaction_type"];
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recurring_transactions_account_id_workspace_id_fkey";
+            columns: ["account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "recurring_transactions_account_id_workspace_id_fkey";
+            columns: ["account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "recurring_transactions_category_id_workspace_id_fkey";
+            columns: ["category_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "recurring_transactions_transfer_account_id_workspace_id_fkey";
+            columns: ["transfer_account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "recurring_transactions_transfer_account_id_workspace_id_fkey";
+            columns: ["transfer_account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "recurring_transactions_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tags: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tags_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      transaction_tags: {
+        Row: {
+          tag_id: string;
+          transaction_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          tag_id: string;
+          transaction_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          tag_id?: string;
+          transaction_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transaction_tags_tag_id_workspace_id_fkey";
+            columns: ["tag_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "tags";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transaction_tags_transaction_id_workspace_id_fkey";
+            columns: ["transaction_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transaction_tags_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      transactions: {
+        Row: {
+          account_id: string;
+          amount: number;
+          category_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          date: string;
+          description: string;
+          id: string;
+          notes: string | null;
+          occurrence_date: string | null;
+          recurring_id: string | null;
+          transfer_account_id: string | null;
+          transfer_amount: number | null;
+          type: Database["public"]["Enums"]["transaction_type"];
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount: number;
+          category_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency: string;
+          date: string;
+          description: string;
+          id?: string;
+          notes?: string | null;
+          occurrence_date?: string | null;
+          recurring_id?: string | null;
+          transfer_account_id?: string | null;
+          transfer_amount?: number | null;
+          type: Database["public"]["Enums"]["transaction_type"];
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          account_id?: string;
+          amount?: number;
+          category_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          date?: string;
+          description?: string;
+          id?: string;
+          notes?: string | null;
+          occurrence_date?: string | null;
+          recurring_id?: string | null;
+          transfer_account_id?: string | null;
+          transfer_amount?: number | null;
+          type?: Database["public"]["Enums"]["transaction_type"];
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transactions_account_id_workspace_id_fkey";
+            columns: ["account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transactions_account_id_workspace_id_fkey";
+            columns: ["account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transactions_category_id_workspace_id_fkey";
+            columns: ["category_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transactions_recurring_id_workspace_id_fkey";
+            columns: ["recurring_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "recurring_transactions";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transactions_transfer_account_id_workspace_id_fkey";
+            columns: ["transfer_account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transactions_transfer_account_id_workspace_id_fkey";
+            columns: ["transfer_account_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transactions_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       user_preferences: {
         Row: {
@@ -198,9 +650,72 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      account_balances: {
+        Row: {
+          account_id: string;
+          balance: number | null;
+          currency: string;
+          opening_balance: number;
+          transaction_count: number;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "accounts_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      account_ledger: {
+        Row: {
+          account_id: string | null;
+          date: string | null;
+          delta: number | null;
+          transaction_id: string | null;
+          workspace_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
+      budget_progress: {
+        Args: { _month: string; _workspace_id: string };
+        Returns: {
+          alert_percent: number;
+          amount: number;
+          budget_id: string;
+          category_id: string;
+          category_name: string;
+          color: string;
+          currency: string;
+          icon: string;
+          percent: number;
+          remaining: number;
+          spent: number;
+        }[];
+      };
+      category_totals: {
+        Args: {
+          _from: string;
+          _kind: Database["public"]["Enums"]["category_kind"];
+          _to: string;
+          _workspace_id: string;
+        };
+        Returns: {
+          category_id: string;
+          color: string;
+          currency: string;
+          icon: string;
+          name: string;
+          total: number;
+          transaction_count: number;
+        }[];
+      };
       create_workspace: {
         Args: {
           _base_currency?: string;
@@ -223,9 +738,58 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      monthly_totals: {
+        Args: { _from: string; _to: string; _workspace_id: string };
+        Returns: {
+          currency: string;
+          expense: number;
+          income: number;
+          month: string;
+        }[];
+      };
+      period_summary: {
+        Args: { _from: string; _to: string; _workspace_id: string };
+        Returns: {
+          currency: string;
+          expense: number;
+          income: number;
+          net: number;
+          owner_contributions: number;
+          owner_drawings: number;
+          transaction_count: number;
+        }[];
+      };
+      post_recurring: { Args: { _recurring_id: string; _through?: string }; Returns: number };
+      recurrence_date: {
+        Args: {
+          _frequency: Database["public"]["Enums"]["recurrence_frequency"];
+          _interval: number;
+          _n: number;
+          _start: string;
+        };
+        Returns: string;
+      };
+      set_transaction_tags: {
+        Args: { _names: string[]; _transaction_id: string };
+        Returns: undefined;
+      };
+      skip_recurring: { Args: { _recurring_id: string }; Returns: string };
     };
     Enums: {
+      account_type:
+        | "cash"
+        | "bank"
+        | "savings"
+        | "ewallet"
+        | "credit_card"
+        | "loan"
+        | "investment"
+        | "other";
+      category_kind: "income" | "expense";
+      recurrence_frequency: "daily" | "weekly" | "monthly" | "yearly";
+      report_treatment: "normal" | "owner_drawing" | "owner_contribution" | "excluded";
       theme_preference: "system" | "light" | "dark";
+      transaction_type: "income" | "expense" | "transfer";
       workspace_kind: "personal" | "business";
       workspace_role: "owner" | "admin" | "editor" | "viewer";
     };
@@ -346,7 +910,21 @@ export const Constants = {
   },
   public: {
     Enums: {
+      account_type: [
+        "cash",
+        "bank",
+        "savings",
+        "ewallet",
+        "credit_card",
+        "loan",
+        "investment",
+        "other",
+      ],
+      category_kind: ["income", "expense"],
+      recurrence_frequency: ["daily", "weekly", "monthly", "yearly"],
+      report_treatment: ["normal", "owner_drawing", "owner_contribution", "excluded"],
       theme_preference: ["system", "light", "dark"],
+      transaction_type: ["income", "expense", "transfer"],
       workspace_kind: ["personal", "business"],
       workspace_role: ["owner", "admin", "editor", "viewer"],
     },

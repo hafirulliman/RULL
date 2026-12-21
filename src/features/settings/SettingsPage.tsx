@@ -1,6 +1,6 @@
-import { Bell, Download, Plus, Shapes, Coins, LogOut, Pencil } from "lucide-react";
+import { Bell, ChevronRight, Download, Plus, Repeat, Shapes, Coins, LogOut, Pencil, ReceiptText, Scale } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -278,11 +278,38 @@ function SecuritySection() {
 }
 
 const upcoming = [
-  { icon: Shapes, label: "Categories", phase: "Phase 2" },
-  { icon: Coins, label: "Currency & exchange rates", phase: "Phase 2" },
-  { icon: Bell, label: "Notifications", phase: "Phase 6" },
+  { icon: ReceiptText, label: "Receipt storage", phase: "Phase 3" },
   { icon: Download, label: "Data export", phase: "Phase 4" },
+  { icon: Coins, label: "Exchange rates you enter for combined reports", phase: "Phase 4" },
+  { icon: Scale, label: "Tax profile", phase: "Phase 5" },
+  { icon: Bell, label: "Notifications", phase: "Phase 6" },
 ];
+
+function FinanceSection() {
+  const { active } = useWorkspace();
+  const links = [
+    { to: "/settings/categories", icon: Shapes, label: "Categories", hint: "Income and expense categories, and how they count in totals" },
+    { to: "/recurring", icon: Repeat, label: "Recurring transactions", hint: "Salary, bills, instalments and subscriptions" },
+  ];
+  return (
+    <Section title="Finance" description={`For ${active.workspace.name}.`}>
+      <ul className="-mx-2">
+        {links.map(({ to, icon: Icon, label, hint }) => (
+          <li key={to}>
+            <Link to={to} className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-surface">
+              <Icon className="size-[18px] text-brand" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium">{label}</span>
+                <span className="block text-[13px] text-muted">{hint}</span>
+              </span>
+              <ChevronRight className="size-4 text-subtle" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
 
 export function SettingsPage() {
   const { signOut } = useAuth();
@@ -293,7 +320,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <ProfileSection />
           <Section title="Appearance" description="Light, dark, or follow your device.">
@@ -303,6 +330,7 @@ export function SettingsPage() {
         </div>
         <div className="space-y-4">
           <WorkspacesSection />
+          <FinanceSection />
           <Section title="Coming next" description="These settings arrive with the features they control.">
             <ul className="-mx-2 divide-y divide-border">
               {upcoming.map(({ icon: Icon, label, phase }) => (

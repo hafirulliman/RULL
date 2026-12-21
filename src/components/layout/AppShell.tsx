@@ -1,10 +1,12 @@
-import { MoreHorizontal } from "lucide-react";
-import { useState } from "react";
+import { MoreHorizontal, Plus } from "lucide-react";
+import { Fragment, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { LumaLockup, LumaIcon } from "@/components/brand/Logo";
 import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/lib/cn";
 import { ThemeSync } from "@/features/theme/ThemeSync";
+import { TransactionSheetProvider, useTransactionSheet } from "@/features/transactions/TransactionSheet";
+import { useWs } from "@/lib/wsQuery";
 import { WorkspaceSwitcherMenu, WorkspaceSwitcherSheet } from "@/features/workspaces/WorkspaceSwitcher";
 import { UserMenu } from "./UserMenu";
 import { navItems } from "./nav";
@@ -20,8 +22,9 @@ function Sidebar() {
       <div className="px-6 pb-5 pt-7">
         <LumaLockup />
       </div>
-      <div className="px-4">
+      <div className="space-y-3 px-4">
         <WorkspaceSwitcherMenu />
+        <SidebarAdd />
       </div>
       <nav className="mt-6 flex-1 space-y-0.5 overflow-y-auto px-4" aria-label="Main">
         {navItems.map(({ to, label, icon: Icon }) => {
@@ -49,6 +52,22 @@ function Sidebar() {
   );
 }
 
+function SidebarAdd() {
+  const { canEdit } = useWs();
+  const sheet = useTransactionSheet();
+  if (!canEdit) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => sheet.openNew()}
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-brand-fg shadow-sm transition-colors hover:bg-brand-hover"
+    >
+      <Plus className="size-[18px]" strokeWidth={2.4} />
+      Add transaction
+    </button>
+  );
+}
+
 function TopBar() {
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-bg/85 pt-safe backdrop-blur-xl lg:hidden">
@@ -69,6 +88,8 @@ function BottomNav() {
   const primary = navItems.filter((i) => i.primary);
   const secondary = navItems.filter((i) => !i.primary);
   const moreActive = secondary.some((i) => isActive(pathname, i.to));
+  const { canEdit } = useWs();
+  const sheet = useTransactionSheet();
 
   const tab = "flex flex-1 flex-col items-center justify-center gap-1 pt-2 pb-1.5 text-[11px] font-medium";
 
@@ -79,13 +100,27 @@ function BottomNav() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-bg/90 pb-safe backdrop-blur-xl lg:hidden"
       >
         <div className="mx-auto flex h-16 max-w-lg px-2">
-          {primary.map(({ to, label, icon: Icon }) => {
+          {primary.map(({ to, label, icon: Icon }, i) => {
             const active = isActive(pathname, to);
             return (
-              <NavLink key={to} to={to} end={to === "/"} className={cn(tab, active ? "text-brand" : "text-subtle")}>
-                <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} />
-                {label === "Transactions" ? "Activity" : label === "Dashboard" ? "Home" : label}
-              </NavLink>
+              <Fragment key={to}>
+                {i === 2 && canEdit && (
+                  <div className="flex flex-1 items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => sheet.openNew()}
+                      aria-label="Add transaction"
+                      className="grid size-12 -translate-y-1 place-items-center rounded-2xl bg-brand text-brand-fg shadow-[0_6px_16px_-4px] shadow-brand/50 transition-transform active:scale-95"
+                    >
+                      <Plus className="size-6" strokeWidth={2.4} />
+                    </button>
+                  </div>
+                )}
+                <NavLink to={to} end={to === "/"} className={cn(tab, active ? "text-brand" : "text-subtle")}>
+                  <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} />
+                  {label === "Transactions" ? "Activity" : label === "Dashboard" ? "Home" : label}
+                </NavLink>
+              </Fragment>
             );
           })}
           <button
@@ -125,6 +160,7 @@ function BottomNav() {
 
 export function AppShell() {
   return (
+    <TransactionSheetProvider>
     <div className="min-h-dvh bg-bg">
       <ThemeSync />
       <Sidebar />
@@ -138,5 +174,6 @@ export function AppShell() {
       </main>
       <BottomNav />
     </div>
+    </TransactionSheetProvider>
   );
 }

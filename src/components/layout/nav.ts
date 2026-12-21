@@ -21,10 +21,10 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, primary: true },
   { to: "/transactions", label: "Transactions", icon: ArrowLeftRight, primary: true },
-  { to: "/accounts", label: "Accounts", icon: Landmark },
+  { to: "/accounts", label: "Accounts", icon: Landmark, primary: true },
   { to: "/budgets", label: "Budgets", icon: PiggyBank },
-  { to: "/receipts", label: "Receipts", icon: ReceiptText, primary: true },
-  { to: "/reports", label: "Reports", icon: BarChart3, primary: true },
+  { to: "/receipts", label: "Receipts", icon: ReceiptText },
+  { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/tax", label: "Tax", icon: Scale },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

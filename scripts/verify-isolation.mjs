@@ -82,6 +82,41 @@ try {
   check("private helper schema is not exposed", !!priv.error);
   const anon = await client().from("workspaces").select("id");
   check("signed-out requests get nothing", !!anon.error || anon.data?.length === 0);
+  // ---- Finance data (Phase 2) ----
+  const acc = await A.c.from("accounts").insert({ workspace_id: aPersonal.id, name: "Iso Bank", type: "bank", currency: "MYR", opening_balance: "1000" }).select().single();
+  check("owner can create an account", !acc.error);
+  const cats = (await A.c.from("categories").select("id,kind").eq("workspace_id", aPersonal.id)).data ?? [];
+  const food = cats.find((c) => c.kind === "expense");
+  const tx = await A.c
+    .from("transactions")
+    .insert({ workspace_id: aPersonal.id, type: "expense", account_id: acc.data.id, category_id: food.id, amount: "12.34", currency: "XXX", date: "2026-12-01", description: "secret lunch" })
+    .select()
+    .single();
+  check("owner can record a transaction", !tx.error);
+
+  const tables = ["accounts", "categories", "transactions", "tags", "recurring_transactions", "budgets", "account_balances"];
+  for (const t of tables) {
+    const r = await B.c.from(t).select("*").eq("workspace_id", aPersonal.id);
+    check(`second user reads 0 rows of owner's ${t}`, !r.error && r.data.length === 0);
+  }
+  const txById = await B.c.from("transactions").select("*").eq("id", tx.data.id);
+  check("second user cannot fetch owner's transaction by its ID", txById.data?.length === 0);
+  const txUpd = await B.c.from("transactions").update({ amount: "1" }).eq("id", tx.data.id).select();
+  check("second user's edit of owner's transaction changes 0 rows", (txUpd.data?.length ?? 0) === 0);
+  const txDel = await B.c.from("transactions").delete().eq("id", tx.data.id).select();
+  check("second user's delete of owner's transaction removes 0 rows", (txDel.data?.length ?? 0) === 0);
+  const inject = await B.c.from("transactions").insert({ workspace_id: aPersonal.id, type: "income", account_id: acc.data.id, amount: "1", currency: "XXX", date: "2026-12-01", description: "x" });
+  check("second user cannot insert into owner's workspace", !!inject.error);
+  const bPersonal = bWs[0].id;
+  const steal = await B.c.from("transactions").insert({ workspace_id: bPersonal, type: "expense", account_id: acc.data.id, amount: "1", currency: "XXX", date: "2026-12-01", description: "x" });
+  check("second user cannot attach owner's account to their own transaction", !!steal.error);
+  const sum = await B.c.rpc("period_summary", { _workspace_id: aPersonal.id, _from: "2026-01-01", _to: "2026-12-31" });
+  check("second user's summary of owner's workspace is empty", !sum.error && (sum.data?.length ?? 0) === 0);
+  const tags = await B.c.rpc("set_transaction_tags", { _transaction_id: tx.data.id, _names: ["x"] });
+  check("second user cannot tag owner's transaction", !!tags.error);
+  const txAfter = await A.c.from("transactions").select("amount").eq("id", tx.data.id).single();
+  check("owner's transaction unchanged", Number(txAfter.data?.amount) === 12.34);
+
   const after = await A.c.from("workspaces").select("name").eq("id", aPersonal.id).single();
   check("owner's data unchanged", after.data?.name === aPersonal.name);
 } catch (e) {

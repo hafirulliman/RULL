@@ -14,7 +14,19 @@ export function friendlyError(error: unknown, fallback = "Something went wrong. 
   if (/failed to fetch|network/i.test(msg)) return "Can't reach the server. Check your connection.";
   if (/weak password|password should/i.test(msg)) return msg;
   if (e.code === "42501") return "You don't have permission to do that.";
-  if (e.code === "23514") return msg || "That change isn't allowed.";
+  // Our own validation triggers raise readable messages; raw CHECK failures don't.
+  if (e.code === "23514") return !msg || /violates check constraint/i.test(msg) ? "That value isn't allowed." : msg;
   if (e.code === "23505") return "That already exists.";
   return fallback;
+}
+
+/** Errors from finance writes, with domain wording. */
+export function financeError(error: unknown, fallback = "Couldn't save. Please try again."): string {
+  const e = error as { code?: string; message?: string };
+  if (e?.code === "23503" && /violates foreign key/i.test(e.message ?? ""))
+    return "This is still used by transactions or schedules. Archive it instead.";
+  if (e?.code === "23505") return "Something with that name already exists.";
+  if (e?.code === "P0002") return "That item no longer exists. Refresh and try again.";
+  if (e?.code === "22003") return "That amount is too large.";
+  return friendlyError(error, fallback);
 }

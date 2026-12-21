@@ -14,15 +14,13 @@ import { ThemeProvider, useTheme } from "@/features/theme/ThemeProvider";
 import { WorkspaceProvider } from "@/features/workspaces/WorkspaceProvider";
 import { env } from "@/lib/env";
 import { queryClient } from "@/lib/queryClient";
-import { DashboardPage } from "@/pages/DashboardPage";
-import {
-  AccountsPage,
-  BudgetsPage,
-  ReceiptsPage,
-  ReportsPage,
-  TaxPage,
-  TransactionsPage,
-} from "@/pages/modules";
+import { AccountsPage } from "@/features/accounts/AccountsPage";
+import { BudgetsPage } from "@/features/budgets/BudgetsPage";
+import { CategoriesPage } from "@/features/categories/CategoriesPage";
+import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { RecurringPage } from "@/features/recurring/RecurringPage";
+import { TransactionsPage } from "@/features/transactions/TransactionsPage";
+import { ReceiptsPage, ReportsPage, TaxPage } from "@/pages/modules";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SetupRequiredPage } from "@/pages/SetupRequiredPage";
 
@@ -52,10 +50,12 @@ const router = createBrowserRouter([
           { path: "transactions", element: <TransactionsPage /> },
           { path: "accounts", element: <AccountsPage /> },
           { path: "budgets", element: <BudgetsPage /> },
+          { path: "recurring", element: <RecurringPage /> },
           { path: "receipts", element: <ReceiptsPage /> },
           { path: "reports", element: <ReportsPage /> },
           { path: "tax", element: <TaxPage /> },
           { path: "settings", element: <SettingsPage /> },
+          { path: "settings/categories", element: <CategoriesPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

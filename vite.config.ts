@@ -55,6 +55,8 @@ export default defineConfig({
           groups: [
             { name: "react", test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/ },
             { name: "supabase", test: /node_modules[\\/]@supabase[\\/]/ },
+            // Charts load on demand (dashboard/reports), not on first paint.
+            { name: "charts", test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|es-toolkit|decimal\.js-light|immer|reselect|@reduxjs|redux[^\\/]*|react-redux|use-sync-external-store|eventemitter3|tiny-invariant)[\\/]/ },
             { name: "vendor", test: /node_modules[\\/]/ },
           ],
         },

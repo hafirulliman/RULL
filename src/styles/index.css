@@ -33,6 +33,11 @@
   --color-warning: #b7791f;
   --color-warning-soft: #fdf4e3;
 
+  /* Chart series (validated for colour-vision deficiency against the card surface). */
+  --color-chart-income: #257de0;
+  --color-chart-expense: #e45d29;
+  --color-chart-grid: #ececef;
+
   --shadow-card: 0 1px 2px rgb(16 16 20 / 0.04), 0 1px 1px rgb(16 16 20 / 0.02);
   --shadow-pop: 0 12px 32px -8px rgb(16 16 20 / 0.18), 0 2px 6px rgb(16 16 20 / 0.06);
   color-scheme: light;
@@ -62,6 +67,10 @@
   --color-warning: #e0a84a;
   --color-warning-soft: #33281a;
 
+  --color-chart-income: #338ced;
+  --color-chart-expense: #f0662f;
+  --color-chart-grid: #2a2a2f;
+
   --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02);
   --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
   color-scheme: dark;
@@ -90,6 +99,9 @@
   --color-negative-soft: var(--color-negative-soft);
   --color-warning: var(--color-warning);
   --color-warning-soft: var(--color-warning-soft);
+  --color-chart-income: var(--color-chart-income);
+  --color-chart-expense: var(--color-chart-expense);
+  --color-chart-grid: var(--color-chart-grid);
 
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);

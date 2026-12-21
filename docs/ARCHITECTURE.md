@@ -135,28 +135,53 @@ manual exchange rate is recorded explicitly if and when conversion is added.
 | `user_preferences` | Theme, last workspace, default currency, locale, notification settings. |
 | `activity_logs` | Append-only audit trail; written only by server-side functions; never contains amounts. |
 
-### Phase 2 — core finance (planned)
+### Phase 2 — built ✅ (`20261221000200_core_finance.sql`)
 
-| Table | Key columns / rules |
+| Table / object | Key columns / rules |
 | --- | --- |
-| `accounts` | workspace, name, `type` (cash, bank, savings, e-wallet, credit_card, loan, other), currency, `opening_balance`, `opening_date`, `archived_at`. Archive instead of delete when transactions exist. |
-| `categories` | workspace, name, `kind` (income/expense), parent (optional), icon/colour, **`report_treatment`** (`income`, `expense`, `owner_drawing`, `owner_contribution`, `excluded`), `archived_at`. Seeded defaults per workspace. |
-| `transactions` | workspace, `type` (income/expense/transfer), `account_id`, `transfer_account_id` (transfers only), `amount` (>0), `currency`, `transfer_amount` (destination amount for cross-currency transfers, entered manually), date, description, category (not for transfers), notes, `recurring_id`, created_by. CHECK constraints ensure transfers have two different accounts in the same workspace and no category; income/expense have no transfer account. |
-| `transaction_splits` | Optional split of one transaction across categories; sum must equal the parent amount (constraint trigger). |
-| `tags`, `transaction_tags` | Free tags per workspace. |
-| `recurring_transactions` | Template + `frequency` (daily/weekly/monthly/yearly), interval, start, end, `next_due_date`. Generated occurrences carry `(recurring_id, occurrence_date)` with a **unique index** so a payment can never be created twice. |
-| `budgets` | workspace, month, category (null = total limit), amount. |
-| `exchange_rates` | Manual, user-entered rates (date, from, to, rate) — only used when the user chooses to convert. |
+| `accounts` | workspace, name, `type` (cash, bank, savings, ewallet, credit_card, loan, investment, other), currency, **signed** `opening_balance` (negative = owed, e.g. a credit card), `opening_date`, `include_in_total`, `archived_at`. Currency is locked once the account has transactions. Delete is blocked while transactions exist: archive instead. |
+| `categories` | workspace, name, `kind` (income/expense), icon, colour, **`report_treatment`** (`normal`, `owner_drawing`, `owner_contribution`, `excluded`), `archived_at`. Defaults seeded for every new workspace (business and personal sets differ). Kind is locked once used. |
+| `transactions` | workspace, `type` (income/expense/transfer), `account_id`, `transfer_account_id`, `amount` (> 0), `currency` (**always copied from the account by a trigger**: the client can't choose it), `transfer_amount` (required when the two accounts' currencies differ; entered by the user, never converted), date, description, category (never on transfers; kind must match the type), notes, `recurring_id` + `occurrence_date`. |
+| `tags`, `transaction_tags` | Free tags per workspace, de-duplicated case-insensitively (`set_transaction_tags` RPC, max 20). |
+| `recurring_transactions` | Template + `frequency` (daily/weekly/monthly/yearly) × `interval_count`, start, optional end, `occurrences_done`, trigger-computed `next_due_date`, `paused`. |
+| `budgets` | workspace, category (null = total spending), standing monthly `amount` in the base currency, `alert_percent`. Expense categories only. |
+| `account_balances` (view) | opening balance + income − expenses − transfers out + transfers in (`transfer_amount` when currencies differ). `security_invoker`, so RLS applies. |
+| `period_summary`, `monthly_totals`, `category_totals`, `budget_progress` | SQL functions (security invoker) that compute totals per currency from real rows. |
+| `post_recurring`, `skip_recurring` | Record or skip due occurrences. |
 
-**Balance and report logic (no double counting):**
+Every composite foreign key includes `workspace_id`, so a row can never point
+at an account, category or tag in another workspace, even if a client sends
+someone else's ID. All writes are audited in `activity_logs` (amounts are
+never logged).
 
-* Account balance = opening balance + income into it − expenses out of it −
-  transfers out + transfers in (`transfer_amount` when currencies differ).
-  Computed in a `security_invoker` view so RLS still applies.
-* Income/expense totals **exclude transfers entirely** and respect
-  `report_treatment` (e.g. owner drawings are not business expenses and not
-  personal income).
-* All aggregates are computed in SQL from real rows, not in the browser.
+**Decisions made while building Phase 2 (in plain language):**
+
+* **A transfer is one row, not two.** "RM 500 from Maybank to Cash" is a
+  single record with a from-account and a to-account. It can't be half-saved
+  or counted twice, and income/expense totals simply ignore the `transfer`
+  type.
+* **Owner drawings and contributions are categories with a special
+  treatment.** In a business workspace "Owner Drawings" is shown separately
+  and is *not* a business expense. In a personal workspace, money received
+  from your business goes under "From Business", which is *excluded* from
+  personal income, so the same ringgit is never counted as new income. Nothing
+  is reclassified automatically: you pick the category.
+* **No currency conversion.** Totals are shown per currency. The dashboard
+  headline uses the workspace's base currency and lists other currencies
+  separately, clearly marked as not converted. A cross-currency transfer
+  stores exactly what left one account and what arrived in the other.
+* **Exact money maths everywhere.** Postgres `numeric` in the database; in the
+  browser, sums use whole numbers of 1/10,000 units (BigInt), so
+  0.10 + 0.20 is exactly 0.30. Amounts are sent to the API as text.
+* **Recurring payments are recorded when you confirm them.** When a bill is
+  due, LUMA shows it as due or overdue and you tap *Record* (or *Skip*).
+  Nothing is posted behind your back, because real bills often vary. Dates
+  never drift: the 31st becomes 30 Nov, 31 Dec, 28 Feb, 31 Mar. A unique
+  index makes it impossible to record the same date twice, even from two
+  devices at once.
+* **Deferred:** split transactions (one payment across several categories)
+  and user-entered exchange rates are not in Phase 2. Splits need careful
+  report rules; exchange rates belong with combined reports in Phase 4.
 
 ### Phase 3 — documents (planned)
 
@@ -230,8 +255,8 @@ never treated as taxable income; business income comes from the business P&L
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 Foundation | Architecture, design system, brand assets, responsive shell, auth, workspaces + switching, Supabase integration, RLS, tests | **Done** |
-| 2 Core finance | Accounts, categories, transactions, transfers, recurring, dashboard, budgets | Next |
-| 3 Documents | Receipt capture/upload, storage policies, attachments | Planned |
+| 2 Core finance | Accounts, categories, transactions, transfers, recurring, dashboard, budgets | **Done** |
+| 3 Documents | Receipt capture/upload, storage policies, attachments | Next |
 | 4 Reports | Analytics, reports, PDF/CSV/XLSX export | Planned |
 | 5 Tax | Verified LHDN rules, tax profiles, records, calculations | Planned |
 | 6 Finalisation | iPhone testing, security review, performance, notifications, production deploy | Planned |
@@ -248,6 +273,25 @@ never treated as taxable income; business income comes from the business P&L
 | Password reset | Playwright + local mail catcher: request → email → link → weak password rejected → new password → dashboard; foreign-browser link explained | Pass |
 | Production build | Built output served with the production CSP headers: no CSP violations, service worker registers, manifest valid | Pass |
 | Unit tests | `npm test` (env key safety, CSP hash guard, validation, helpers) | 17/17 pass |
+
+---
+
+## 7b. How Phase 2 was verified
+
+| Check | How | Result |
+| --- | --- | --- |
+| Database rules | 58 new pgTAP tests (92 in total): seeding, currency forced from account, same- and cross-currency transfers, rejections (same account, wrong category kind, zero/negative, cross-workspace), balances, transfers excluded from totals, owner drawings and "From Business" excluded, budgets, month-end recurring dates, duplicate-occurrence protection, tag de-duplication, second user and viewer blocked, workspace deletion | 92/92 pass |
+| API isolation | `npm run verify:isolation` extended to every finance table and view, read/edit/delete by ID, inserting into another workspace, borrowing another user's account, summaries, tagging | 29/29 pass |
+| UI flows (iPhone + desktop dark) | Playwright: first-run prompt → add accounts (incl. credit card owed) → add expense/income/transfer with tags → balances and dashboard totals cross-checked **against the database** (incl. 0.10 + 0.20) → search → edit keeps tags → delete → budgets over/left → recurring overdue → Record creates month-end dates → categories → chart, tooltip and table view → second user sees nothing | 31/31 pass |
+| Phase 1 regression | Phase 1 Playwright suite re-run | 18/18 pass |
+| Production build | Served with production CSP: dashboard chart (lazy-loaded), tooltips and all new pages, no violations | Pass |
+| Unit tests | `npm test`: exact money maths, parsing, formatting, periods | 37/37 pass |
+
+Bugs found by this testing and fixed before commit: the dashboard grid could
+grow wider than an iPhone screen (pushing the tab bar off-screen); a
+desktop-only button showed on mobile (class-merge order: `cn()` now uses
+`tailwind-merge`); deleting a workspace with transactions was blocked by the
+audit trigger.
 
 ---
 

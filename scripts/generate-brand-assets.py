@@ -99,6 +99,38 @@ def wordmark_transparent() -> Image.Image:
     return im.crop((bbox[0] - margin, bbox[1] - margin, bbox[2] + margin, bbox[3] + margin))
 
 
+# iPhone launch screens (portrait). iOS shows these before the page loads;
+# without them an installed web app starts on a plain white screen.
+# (CSS width, CSS height, device pixel ratio). Matches the in-page splash:
+# the icon tile, 88 CSS px, corners rounded at 22 %, centred.
+IPHONES = [
+    (440, 956, 3), (402, 874, 3), (430, 932, 3), (393, 852, 3), (428, 926, 3),
+    (390, 844, 3), (375, 812, 3), (414, 896, 3), (414, 896, 2), (375, 667, 2),
+]
+SPLASH_BG = {"light": (255, 255, 255), "dark": (19, 19, 21)}  # index.html splash colours
+
+
+def startup_image(w: int, h: int, dpr: int, theme: str) -> Image.Image:
+    px = round(88 * dpr)
+    tile = render_tile(px)
+    mask = Image.new("L", (px * 4, px * 4), 0)
+    from PIL import ImageDraw
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, px * 4 - 1, px * 4 - 1), radius=round(px * 4 * 0.22), fill=255)
+    mask = mask.resize((px, px), Image.LANCZOS)
+    canvas = Image.new("RGB", (w * dpr, h * dpr), SPLASH_BG[theme])
+    canvas.paste(tile, ((w * dpr - px) // 2, (h * dpr - px) // 2), mask)
+    return canvas
+
+
+def splash_links() -> str:
+    lines = []
+    for w, h, dpr in IPHONES:
+        for theme in ("light", "dark"):
+            media = f"(device-width: {w}px) and (device-height: {h}px) and (-webkit-device-pixel-ratio: {dpr}) and (orientation: portrait) and (prefers-color-scheme: {theme})"
+            lines.append(f'    <link rel="apple-touch-startup-image" media="{media}" href="/splash/{w}x{h}@{dpr}x-{theme}.png" />')
+    return "\n".join(lines)
+
+
 def main() -> None:
     ICONS.mkdir(parents=True, exist_ok=True)
     BRAND.mkdir(parents=True, exist_ok=True)
@@ -122,8 +154,32 @@ def main() -> None:
     # In-app tile (rounded via CSS) for header, sidebar, login and splash.
     render_tile(256).save(BRAND / "luma-icon-256.png", optimize=True)
 
+    # Right-sized WebP copies for the app (lossless: pixels identical to the
+    # resized artwork). The PNGs stay for the PDF export and as the originals.
+    for size in (96, 192):
+        render_tile(size).save(BRAND / f"luma-icon-{size}.webp", lossless=True, method=6)
+
     wm = wordmark_transparent()
     wm.save(BRAND / "luma-wordmark.png", optimize=True)
+    for width in (240, 480):
+        height = round(wm.height * width / wm.width)
+        wm.resize((width, height), Image.LANCZOS).save(BRAND / f"luma-wordmark-{width}.webp", lossless=True, method=6)
+    splash = ROOT / "public" / "splash"
+    splash.mkdir(exist_ok=True)
+    for w, h, dpr in IPHONES:
+        for theme in ("light", "dark"):
+            startup_image(w, h, dpr, theme).save(splash / f"{w}x{h}@{dpr}x-{theme}.png", optimize=True)
+    # Keep index.html's launch-screen links in step with the files.
+    html_path = ROOT / "index.html"
+    html = html_path.read_text()
+    start, end = "    <!-- startup images: generated -->", "    <!-- /startup images -->"
+    block = f"{start}\n{splash_links()}\n{end}"
+    if start in html:
+        html = html[: html.index(start)] + block + html[html.index(end) + len(end):]
+    else:
+        html = html.replace("    <meta name=\"format-detection\"", block + "\n    <meta name=\"format-detection\"", 1)
+    html_path.write_text(html)
+
     print("tile background:", tile_background(np.array(Image.open(SRC / "luma-app-icon.jpg").convert("RGB"))))
     print("wordmark size:", wm.size)
     print("done")

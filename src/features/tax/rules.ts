@@ -68,6 +68,14 @@ export const ruleDefinitionSchema = z
     incomeNotes: z
       .array(z.object({ kind: z.enum(["employment", "business", "rental", "interest", "dividend", "pension", "other"]), above: money.optional(), message: z.string().min(1).max(600) }))
       .default([]),
+    /** Official return-form deadlines for this YA (from LHDN), used for reminders. */
+    filing: z
+      .object({
+        withoutBusiness: z.iso.date(),
+        withBusiness: z.iso.date(),
+        note: z.string().max(600).optional(),
+      })
+      .optional(),
     notes: z.array(z.string().max(600)).default([]),
   })
   .superRefine((d, ctx) => {

@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Download, Plus, Repeat, Shapes, Coins, LogOut, Pencil } from "lucide-react";
+import { ChevronRight, Download, Plus, Repeat, Shapes, Coins, LogOut, Pencil } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -12,11 +12,13 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { Toggle } from "@/components/ui/Toggle";
 import { CURRENCIES } from "@/lib/currency";
 import { friendlyError } from "@/lib/errors";
 import { getSupabase } from "@/lib/supabase";
-import { useProfile, useUpdateProfile } from "@/features/account/api";
+import { usePreferences, useProfile, useUpdateProfile } from "@/features/account/api";
 import { useAuth, useUser } from "@/features/auth/AuthProvider";
 import { PasswordField } from "@/features/auth/PasswordField";
 import { newPasswordSchema } from "@/features/auth/validation";
@@ -27,6 +29,8 @@ import {
   useRenameWorkspace,
   type Membership,
 } from "@/features/workspaces/api";
+import { useNotificationPrefs, useSaveNotificationPrefs } from "@/features/notifications/api";
+import type { NotificationPrefs } from "@/features/notifications/model";
 import { WorkspaceIcon } from "@/features/workspaces/WorkspaceSwitcher";
 import { useWorkspace } from "@/features/workspaces/WorkspaceProvider";
 
@@ -223,7 +227,7 @@ function WorkspacesSection() {
                   type="button"
                   onClick={() => setRenaming(m)}
                   aria-label={`Rename ${m.workspace.name}`}
-                  className="grid size-10 place-items-center rounded-xl text-muted hover:bg-surface hover:text-fg"
+                  className="grid size-11 place-items-center rounded-xl text-muted hover:bg-surface hover:text-fg"
                 >
                   <Pencil className="size-4" />
                 </button>
@@ -277,9 +281,47 @@ function SecuritySection() {
   );
 }
 
-const upcoming = [
-  { icon: Bell, label: "Notifications", phase: "Phase 6" },
-];
+function NotificationsSection() {
+  const prefsQuery = usePreferences();
+  const prefs = useNotificationPrefs();
+  const save = useSaveNotificationPrefs();
+
+  async function change(patch: Partial<NotificationPrefs>) {
+    try {
+      await save.mutateAsync({ ...prefs, ...patch });
+    } catch (e) {
+      toast.error(friendlyError(e, "Couldn't save notification settings."));
+    }
+  }
+
+  return (
+    <Section title="Notifications" description="Reminders appear under the bell when you open LUMA. They cover every workspace you belong to.">
+      {prefsQuery.isPending ? (
+        <Skeleton className="h-40 w-full" />
+      ) : (
+        <div className="space-y-2">
+          <Toggle label="Recurring transactions" description="Bills, salary and instalments that are due or overdue." checked={prefs.recurring} onChange={(v) => change({ recurring: v })} />
+          {prefs.recurring && (
+            <Select label="Remind me" size="sm" value={String(prefs.daysAhead)} onChange={(e) => change({ daysAhead: Number(e.target.value) })}>
+              <option value="0">On the due date</option>
+              {[1, 2, 3, 5, 7, 14].map((d) => (
+                <option key={d} value={d}>
+                  {d} day{d === 1 ? "" : "s"} before
+                </option>
+              ))}
+            </Select>
+          )}
+          <Toggle label="Budgets" description="When spending reaches a budget's alert level, or goes over." checked={prefs.budgets} onChange={(v) => change({ budgets: v })} />
+          <Toggle label="Tax filing deadline" description="From 60 days before LHDN's e-Filing deadline, until you mark the year as filed." checked={prefs.tax} onChange={(v) => change({ tax: v })} />
+          <p className="pt-2 text-[13px] text-muted">
+            LUMA doesn't send phone push notifications or emails yet. That needs a push service running on a schedule, which isn't set up, so reminders only show
+            inside the app.
+          </p>
+        </div>
+      )}
+    </Section>
+  );
+}
 
 function FinanceSection() {
   const { active } = useWorkspace();
@@ -329,17 +371,7 @@ export function SettingsPage() {
         <div className="space-y-4">
           <WorkspacesSection />
           <FinanceSection />
-          <Section title="Coming next" description="These settings arrive with the features they control.">
-            <ul className="-mx-2 divide-y divide-border">
-              {upcoming.map(({ icon: Icon, label, phase }) => (
-                <li key={label} className="flex items-center gap-3 px-2 py-3">
-                  <Icon className="size-[18px] text-subtle" />
-                  <span className="flex-1 text-[15px] text-muted">{label}</span>
-                  <Badge>{phase}</Badge>
-                </li>
-              ))}
-            </ul>
-          </Section>
+          <NotificationsSection />
           <Button variant="secondary" fullWidth size="lg" leftIcon={<LogOut className="size-[18px]" />} className="text-negative" onClick={() => setConfirmSignOut(true)}>
             Sign out
           </Button>

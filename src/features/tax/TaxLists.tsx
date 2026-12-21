@@ -114,7 +114,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
   const [error, setError] = useState<string | null>(null);
   const ya = year.year_of_assessment;
 
-  async function useBusiness(wsId: string) {
+  async function startFromBusiness(wsId: string) {
     const m = businesses.find((b) => b.workspace.id === wsId);
     if (!m) return;
     try {
@@ -173,7 +173,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
       </Select>
       {incomeKindHelp[kind] && <p className="-mt-2 text-[13px] text-muted">{incomeKindHelp[kind]}</p>}
       {kind === "business" && businesses.length > 0 && (
-        <Select label="Start from a LUMA business (optional)" value="" onChange={(e) => e.target.value && useBusiness(e.target.value)}>
+        <Select label="Start from a LUMA business (optional)" value="" onChange={(e) => e.target.value && startFromBusiness(e.target.value)}>
           <option value="">Choose…</option>
           {businesses.map((b) => (
             <option key={b.workspace.id} value={b.workspace.id}>

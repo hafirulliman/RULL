@@ -50,7 +50,7 @@ function Stat({ label, value, icon, tone, hint }: { label: string; value: ReactN
 
 function SeeAll({ to, children = "See all" }: { to: string; children?: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex shrink-0 items-center gap-0.5 text-[13px] font-medium text-brand-ink hover:underline">
+    <Link to={to} className="-my-3 inline-flex min-h-11 shrink-0 items-center gap-0.5 text-[13px] font-medium text-brand-ink hover:underline">
       {children}
       <ChevronRight className="size-4" />
     </Link>

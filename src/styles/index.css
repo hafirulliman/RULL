@@ -18,19 +18,23 @@
   --color-border-strong: #dcdce0;
   --color-fg: #16161a;
   --color-muted: #6b6b75;
-  --color-subtle: #9a9aa3;
+  --color-subtle: #70707a; /* ≥4.5:1 on white and surface (WCAG AA text) */
 
   --color-brand: #e45d29;
   --color-brand-hover: #d2501f;
   --color-brand-fg: #ffffff;
+  /* Filled buttons with white text: a deeper shade of the brand orange so the
+     label reaches 4.5:1 (WCAG AA). The logo and accents keep --color-brand. */
+  --color-brand-solid: #cc4b1a;
+  --color-brand-solid-hover: #b54317;
   --color-brand-soft: #fdeee7;
   --color-brand-ink: #b8461b;
 
-  --color-positive: #17924f;
+  --color-positive: #127f45; /* status text ≥4.5:1 on white and surface */
   --color-positive-soft: #e7f6ee;
-  --color-negative: #d33a2c;
+  --color-negative: #c93326;
   --color-negative-soft: #fcebea;
-  --color-warning: #b7791f;
+  --color-warning: #94600f;
   --color-warning-soft: #fdf4e3;
 
   /* Chart series (validated for colour-vision deficiency against the card surface). */
@@ -52,11 +56,13 @@
   --color-border-strong: #38383f;
   --color-fg: #f4f4f5;
   --color-muted: #a1a1aa;
-  --color-subtle: #71717a;
+  --color-subtle: #85858e; /* ≥4.5:1 on dark bg and cards */
 
   --color-brand: #f0662f;
   --color-brand-hover: #f57a47;
   --color-brand-fg: #ffffff;
+  --color-brand-solid: #cc4b1a;
+  --color-brand-solid-hover: #b54317;
   --color-brand-soft: #3a2219;
   --color-brand-ink: #ff9a6e;
 
@@ -91,6 +97,8 @@
   --color-brand: var(--color-brand);
   --color-brand-hover: var(--color-brand-hover);
   --color-brand-fg: var(--color-brand-fg);
+  --color-brand-solid: var(--color-brand-solid);
+  --color-brand-solid-hover: var(--color-brand-solid-hover);
   --color-brand-soft: var(--color-brand-soft);
   --color-brand-ink: var(--color-brand-ink);
   --color-positive: var(--color-positive);

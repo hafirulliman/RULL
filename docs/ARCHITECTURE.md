@@ -97,9 +97,12 @@ workspace is granted only by a row in `workspace_members`.
 * Business workspaces are created through the `create_workspace` RPC, which
   makes the caller the owner. Clients cannot insert workspaces or memberships
   directly.
-* Roles: `owner`, `admin`, `editor`, `viewer`. RLS helpers
-  `private.is_workspace_member()` / `private.can_edit_workspace()` are used by
-  every finance table's policies. Viewers will be read-only.
+* Roles: `owner`, `admin`, `editor`, `viewer`. Every finance table's policies
+  use `workspace_id in (select private.member_workspace_ids())` to read and
+  `(select private.editable_workspace_ids())` to write (owner/admin/editor);
+  viewers are read-only. (Phases 1–5 used per-row helpers
+  `private.is_workspace_member()` / `can_edit_workspace()`; Phase 6 replaced
+  them for speed. The rules are unchanged; see Phase 6.)
 * Future: shared household or extra business members = a new
   `workspace_kind` value plus an invite RPC. No table needs rebuilding.
 
@@ -341,6 +344,102 @@ payments can't be added, changed or deleted until you reopen it.
   `ef.hasil.gov.my` to be allowed for the development environment. The app
   itself never contacts LHDN.
 
+### Phase 6 — built ✅ (`…0700_hardening.sql`, `…0800_rls_performance.sql`, `…0900_notifications.sql`)
+
+**Security review.**
+* Checked every table, view, function, grant and bucket against the
+  security rules of the original brief. Nothing was found open, and the
+  check is now permanent: `06_security_guards.test.sql` fails if any public
+  table has RLS off or no policies, if a policy applies to `public`, if
+  signed-out visitors (`anon`) have any table privilege or can run any
+  function, if a function doesn't pin `search_path`, if a view isn't
+  `security_invoker`, if a bucket is public, or if an index is duplicated.
+  A rolled-back experiment confirmed it catches an unprotected table and
+  function.
+* The post-login redirect only accepts same-site paths (no `//evil.com`).
+* Zod runs in "jitless" mode, so the production CSP needs no `unsafe-eval`.
+* No `dangerouslySetInnerHTML`, `eval` or unsafe `_blank` links; console
+  logging is development-only; no key values in the build or Git history;
+  `npm audit --omit=dev`: 0 vulnerabilities.
+
+**Performance.**
+* Tested with 52,000 transactions in one workspace. RLS helper functions
+  were being called once per row, so the 0800 migration replaced them with
+  set-returning versions wrapped in `(select …)`, which Postgres evaluates
+  once per query. Same rules, re-verified by every pgTAP and isolation test:
+
+  | Query (52k rows) | Before | After |
+  | --- | --- | --- |
+  | Account balances | 1,399 ms | 25 ms |
+  | Transactions list | 459 ms | 9 ms |
+  | Search | 998 ms | 74 ms |
+  | Cash flow report | 939 ms | 28 ms |
+  | Count | 282 ms | 8 ms |
+
+* Removed one duplicate index (0700).
+* Brand images also ship as lossless WebP at the sizes actually displayed
+  (same pixels, same artwork; the originals are untouched). On a throttled
+  "slow 4G" iPhone profile, the first visit is ready in about 2.5 s with
+  97 KB of JavaScript; later pages in about 1.3 s, loading no new JavaScript
+  (served by the service worker).
+
+**PWA and iPhone.**
+* iPhone launch (splash) screens for 10 iPhone sizes, light and dark,
+  generated from the official icon by `npm run brand:assets`. They aren't
+  pre-cached, because each phone downloads only its own.
+* An automated sweep on iPhone SE, 13 and 15 Pro Max (light and dark) checks
+  sideways scrolling, 16 px inputs (no zoom), ≥44 px tap targets, tab bar
+  overlap and the add-transaction sheet. It found 40 px icon buttons, 20 px
+  links, a small toggle row and a sideways-scrolling table that couldn't be
+  reached by keyboard, all fixed.
+* **Colour contrast:** white text on the brand orange measured 3.6:1 (needs
+  4.5:1). Filled buttons now use a slightly deeper shade of the same orange
+  (`--color-brand-solid` `#CC4B1A`). Grey helper text and the red/green/amber
+  colours were also darkened slightly in light mode. **The logo files and
+  artwork are unchanged.** axe finds 0 WCAG A/AA problems on 10 pages in
+  light and dark, and Lighthouse scores the sign-in page 99 (performance),
+  100 (accessibility) and 100 (best practices).
+* **Offline:** opening LUMA with no connection used to show the splash
+  forever. It now says "You're offline" and continues by itself when the
+  connection returns. While using the app, a banner explains that nothing
+  can be loaded or saved. Data is never stored on the phone for offline use.
+
+**Notifications (in-app reminders).**
+* A bell (top bar on iPhone, sidebar on desktop) shows reminders across all
+  your workspaces: recurring items due within N days or overdue, budgets at
+  their alert level or over, and the tax return deadline from 60 days before
+  until the year is marked filed. Tapping one switches to the right
+  workspace and opens the page; each can be dismissed. A dismissal is tied
+  to the situation (due date, month, level), so a new occurrence appears
+  again.
+* Settings → Notifications: turn each kind on or off, and choose how many
+  days ahead (0–14). Stored in `user_preferences.notifications`, capped at
+  16 KB by a database check.
+* Reminders are worked out in the browser from data the user can already
+  read under RLS, so no new access paths exist.
+* Filing deadlines come from a new **YA 2025 rule set version 2**: version 1
+  plus LHDN's deadlines (Form BE 30 April 2026, Form B 30 June 2026), from
+  LHDN's 2026 filing leaflet (sources stored with the rule set). A pgTAP test
+  proves v2 changes nothing else. Years with a filed record keep the
+  version they were filed with.
+* **Not built:** push notifications to the phone's lock screen, and email.
+  They need a push service (VAPID keys, an Edge Function, a scheduler and
+  per-device subscriptions); on iPhone they also need iOS 16.4+ and the app
+  installed. Reminders show only when LUMA is opened.
+
+**Deployment readiness.**
+* GitHub Actions CI (`.github/workflows/ci.yml`): typecheck, lint, unit
+  tests, build, secret scan and audit; then a throwaway Supabase with all
+  migrations, pgTAP, real-API isolation and a types check. No secrets.
+* Linting added (`oxlint`: bugs, React hooks, accessibility).
+* Backup **and restore** rehearsed end to end (database + receipt files);
+  `npm run restore:receipts` added. See `SETUP.md` §5.
+* `vercel.json` caches brand images for a day (other files were already
+  handled).
+* Production deploy itself is for the owner to do: it needs the owner's
+  Supabase and Vercel accounts. `SETUP.md` has the checklist, the
+  post-deploy smoke test and a real-iPhone checklist.
+
 ---
 
 ## 5. UI/UX plan
@@ -350,7 +449,9 @@ payments can't be added, changed or deleted until you reopen it.
   Desktop gets a sidebar with the workspace switcher at the top.
 * **Design tokens** (`src/styles/index.css`): brand orange `#E45D29` (sampled
   from the official wordmark), white/soft-grey surfaces in light mode,
-  charcoal surfaces in dark mode; same layout in both.
+  charcoal surfaces in dark mode; same layout in both. Filled buttons with
+  white text use `brand-solid` `#CC4B1A` (same hue, deeper) to meet 4.5:1
+  contrast.
 * Inter variable font with tabular figures for amounts.
 * Every data view has loading (skeleton), empty, and error states; destructive
   actions use a confirmation dialog; feedback via toasts.
@@ -370,7 +471,7 @@ payments can't be added, changed or deleted until you reopen it.
 | 3 Documents | Receipt capture/upload, storage policies, attachments | **Done** |
 | 4 Reports | Analytics, reports, PDF/CSV/XLSX export | **Done** |
 | 5 Tax | Verified LHDN rules, tax profiles, records, calculations | **Done** |
-| 6 Finalisation | iPhone testing, security review, performance, notifications, production deploy | Next |
+| 6 Finalisation | iPhone testing, security review, performance, notifications, deployment readiness | **Done** (production deploy: owner, see SETUP.md) |
 
 ---
 
@@ -453,6 +554,34 @@ Fixed during testing: the iPhone layout put the estimate below a long
 checklist (now first), "per children" wording, and a "RM 0.00" total shown
 for a relief with only an unconfirmed claim.
 
+## 7f. How Phase 6 was verified
+
+| Check | How | Result |
+| --- | --- | --- |
+| Database rules | 19 new pgTAP tests (201 in total): the security guards above, YA 2025 v2 = v1 plus filing dates only, notification preferences size limit | 201/201 pass |
+| API isolation | `npm run verify:isolation` re-run after the RLS rewrite | 78/78 pass |
+| Every browser suite | Phases 1–5 suites re-run against the final code, each from a clean reset | 18 + 31 + 34 + 60 + 33 pass |
+| Reminders (iPhone + desktop) | Playwright: bill due today, budget over in the business workspace and an overdue tax return appear in urgency order; a bill 10 days out doesn't (default 3 days); tapping a reminder switches workspace; dismiss survives reload; changing days ahead and switching budgets off take effect and are saved; marking the year filed clears the tax reminder; the second user sees none of it | 20/20 pass |
+| Production build | Under the real CSP and headers: 9 pages and the reminders sheet with no CSP violations or console errors; service worker active; offline launch and in-app offline banner; recovers by itself | 7/7 pass |
+| iPhone sweep | SE, 13, 15 Pro Max × light/dark: overflow, input size, tap targets, tab-bar overlap, add sheet | No problems |
+| Accessibility | axe (WCAG 2.1 A/AA) on 10 pages in light and dark, plus the reminders sheet, its empty state and the offline screens; Lighthouse on sign-in | 0 violations; 99/100/100 |
+| Performance | 52k-transaction workspace, before/after timings above; throttled iPhone loads | See Phase 6 |
+| Backup and restore | Local stack: data dump + receipts backup → database rebuilt from migrations → restore → identical row counts in every table, old passwords work, receipt downloads and matches its hash, second user still isolated. Done three times, the last with the exact commands in `SETUP.md` | Identical |
+| Unit tests | `npm test` incl. reminder rules (windows, tones, keys, dismissal, ordering, defaults) | 88/88 pass |
+| Lint, typecheck, audit | `npm run lint`, `tsc -b`, `npm audit --omit=dev` | Clean, 0 vulnerabilities |
+
+Found and fixed by this testing: slow RLS on large workspaces; contrast of
+white-on-orange buttons and light-mode helper text; small tap targets;
+offline launch stuck on the splash; and, in the restore rehearsal, that a
+naive restore would silently point tax years at missing rule sets (the
+documented procedure prevents it, and the load fails rather than restoring
+bad data).
+
+Correction: the Phase 5 report said lint was clean, but the project had no
+lint command at the time, and that error was hidden. Linting was added in
+Phase 6, and it reported one issue (an intentional, accessible focusable
+scroll area, now allowed in the config).
+
 ---
 
 ## 8. Risks & open items
@@ -474,14 +603,19 @@ for a relief with only an unconfirmed claim.
    password-reset emails.
 5. **iPhone PWA specifics.** Installed web apps have separate storage from
    Safari (password-reset links open in Safari — handled with a clear
-   message). Web push requires iOS 16.4+ and an installed app. Camera capture
-   uses the standard file input, which works in installed PWAs.
+   message). Camera capture uses the standard file input, which works in
+   installed PWAs.
+   **Tested in emulation only:** all iPhone testing ran in Chromium at real
+   iPhone sizes, not in Safari on a real iPhone. Use the checklist in
+   `SETUP.md` §8 once on each phone.
 6. **Deleting a user** is deliberately blocked while they own workspaces
    (`on delete restrict`) so financial history can't vanish by accident.
 7. **Deleting a whole workspace** removes its database rows (including
-   receipts), but Storage files can only be removed through the Storage API.
-   No screen deletes workspaces today; the account-closure feature (Phase 6)
-   must delete the workspace's files first.
+   receipts), but Storage files can only be removed through the Storage API,
+   so they'd be left behind (the restore rehearsal found 14 such files from
+   deleted test users). No screen deletes workspaces or closes accounts
+   today. That isn't built; if added, it must delete the workspace's files
+   first.
 8. **File type checks** look at the first bytes in the browser and the
    declared type on the server; the server does not re-read file contents.
    Files are only ever served back with their stored image/PDF type through
@@ -503,3 +637,12 @@ for a relief with only an unconfirmed claim.
 14. **Some relief conditions can't be checked by LUMA** (e.g. G11 is for
    women only, G21(ii) once every three years, G22 only one of (i) or (ii)).
    They're shown in each relief's help text, and you confirm each claim.
+15. **No push or email notifications.** Reminders appear only when LUMA is
+    opened (see Phase 6 for what push would need).
+16. **Not deployed yet.** Production needs the owner's Supabase project and
+    Vercel account (`SETUP.md` §2–3). The restore procedure was rehearsed
+    locally as the database superuser; do one practice restore into a
+    throwaway hosted project.
+17. **Unindexed `created_by` columns** (who created a row) are left without
+    indexes on purpose: they're never searched, and each index slows writes.
+

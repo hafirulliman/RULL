@@ -5,6 +5,8 @@ export function LumaIcon({ size = 36, className }: { size?: number; className?: 
   return (
     <img
       src="/brand/luma-icon-256.png"
+      srcSet="/brand/luma-icon-96.webp 96w, /brand/luma-icon-192.webp 192w, /brand/luma-icon-256.png 256w"
+      sizes={`${size}px`}
       alt="LUMA"
       width={size}
       height={size}
@@ -20,6 +22,8 @@ export function LumaWordmark({ height = 20, className }: { height?: number; clas
   return (
     <img
       src="/brand/luma-wordmark.png"
+      srcSet="/brand/luma-wordmark-240.webp 240w, /brand/luma-wordmark-480.webp 480w, /brand/luma-wordmark.png 755w"
+      sizes={`${Math.round((height * 755) / 203)}px`}
       alt="LUMA"
       height={height}
       width={Math.round((height * 755) / 203)}

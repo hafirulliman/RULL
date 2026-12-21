@@ -12,7 +12,9 @@ export function LoginPage() {
   const { user, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  // Only return to an in-app path (never "//host" or a full URL).
+  const requested = (location.state as { from?: string } | null)?.from;
+  const from = requested && /^\/(?![/\\])/.test(requested) ? requested : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +34,7 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await signIn(parsed.data.email, parsed.data.password);
-      navigate(from.startsWith("/") ? from : "/", { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       setFormError(friendlyError(err, "Couldn't sign in. Please try again."));
     } finally {

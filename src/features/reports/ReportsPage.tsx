@@ -78,20 +78,24 @@ export function ReportsPage() {
   // Currencies: those of the workspace's accounts, base first. Nothing is converted
   // unless the user picks the combined view, which needs rates they entered.
   const currencies = useMemo(() => {
-    const set = new Set((accounts.data ?? []).map((a) => a.currency));
-    set.delete(base);
-    return [base, ...[...set].sort()];
+    const others = new Set((accounts.data ?? []).map((a) => a.currency));
+    others.delete(base);
+    return [base, ...[...others].sort()];
   }, [accounts.data, base]);
   const ratedCurrencies = useMemo(() => [...ratesAsOf(rates.data ?? [], period.to).keys()].filter((c) => currencies.includes(c)), [rates.data, period.to, currencies]);
   const canCombine = kind !== "transactions" && currencies.length > 1 && ratedCurrencies.length > 0;
-  const choice: CurrencyChoice =
-    curParam === "combined" && canCombine ? { mode: "combined", base } : { mode: "single", currency: currencies.includes(curParam) ? curParam : base };
+  const combined = curParam === "combined" && canCombine;
+  const single = currencies.includes(curParam) ? curParam : base;
+  const choice: CurrencyChoice = useMemo(() => (combined ? { mode: "combined", base } : { mode: "single", currency: single }), [combined, base, single]);
 
-  const names = {
-    accountName: (id: string | null) => (id ? (accountMap.get(id)?.name ?? "Unknown account") : ""),
-    accountCurrency: (id: string | null) => (id ? accountMap.get(id)?.currency : undefined),
-    categoryName: (id: string | null) => (id ? (categoryMap.get(id)?.name ?? "Unknown category") : "Uncategorised"),
-  };
+  const names = useMemo(
+    () => ({
+      accountName: (id: string | null) => (id ? (accountMap.get(id)?.name ?? "Unknown account") : ""),
+      accountCurrency: (id: string | null) => (id ? accountMap.get(id)?.currency : undefined),
+      categoryName: (id: string | null) => (id ? (categoryMap.get(id)?.name ?? "Unknown category") : "Uncategorised"),
+    }),
+    [accountMap, categoryMap],
+  );
 
   const active = { profit_loss: lines, cash_flow: activity, monthly, transactions: ledger }[kind];
   const doc: ReportDoc | null = useMemo(() => {
@@ -107,7 +111,7 @@ export function ReportsPage() {
       case "transactions":
         return ledger.data ? buildLedger({ ...common, baseCurrency: base, ledger: ledger.data.rows, total: ledger.data.total, ...names }) : null;
     }
-  }, [kind, lines.data, prevLines.data, activity.data, monthly.data, ledger.data, rates.data, compare, choice.mode, reportCurrencyKey(choice), accountMap, categoryMap, workspace.name, period.from, period.to, business, base]);
+  }, [kind, lines.data, prevLines.data, activity.data, monthly.data, ledger.data, rates.data, compare, choice, names, workspace.name, period.from, period.to, business, base]);
 
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
@@ -291,8 +295,4 @@ export function ReportsPage() {
       </Dialog>
     </>
   );
-}
-
-function reportCurrencyKey(c: CurrencyChoice) {
-  return c.mode === "single" ? c.currency : `combined:${c.base}`;
 }

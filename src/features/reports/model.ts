@@ -240,7 +240,7 @@ export function buildProfitLoss(input: {
   const excluded = section((a) => a.treatment === "excluded");
   if (excluded.items.length) {
     heading("Not counted in totals");
-    for (const k of [...new Set([...now.values(), ...before.values()].filter((a) => a.treatment === "excluded").map((a) => a.key))]) {
+    for (const k of new Set([...now.values(), ...before.values()].filter((a) => a.treatment === "excluded").map((a) => a.key))) {
       const a = now.get(k) ?? before.get(k)!;
       const label = `${a.name} (${a.type === "income" ? "money in" : "money out"})`;
       rows.push(row(label, now.get(k)?.total ?? "0", before.get(k)?.total ?? "0", null, "muted", true));

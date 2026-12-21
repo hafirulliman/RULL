@@ -3,11 +3,13 @@ import { Fragment, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { LumaLockup, LumaIcon } from "@/components/brand/Logo";
 import { Dialog } from "@/components/ui/Dialog";
+import { OfflineBanner } from "@/components/ui/Spinner";
 import { cn } from "@/lib/cn";
 import { ThemeSync } from "@/features/theme/ThemeSync";
 import { TransactionSheetProvider, useTransactionSheet } from "@/features/transactions/TransactionSheet";
 import { useWs } from "@/lib/wsQuery";
 import { WorkspaceSwitcherMenu, WorkspaceSwitcherSheet } from "@/features/workspaces/WorkspaceSwitcher";
+import { RemindersButton } from "@/features/notifications/RemindersButton";
 import { UserMenu } from "./UserMenu";
 import { navItems } from "./nav";
 
@@ -19,8 +21,9 @@ function Sidebar() {
   const { pathname } = useLocation();
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-border bg-bg pl-safe lg:flex">
-      <div className="px-6 pb-5 pt-7">
+      <div className="flex items-center justify-between gap-2 pb-5 pl-6 pr-3 pt-6">
         <LumaLockup />
+        <RemindersButton />
       </div>
       <div className="space-y-3 px-4">
         <WorkspaceSwitcherMenu />
@@ -60,7 +63,7 @@ function SidebarAdd() {
     <button
       type="button"
       onClick={() => sheet.openNew()}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-brand-fg shadow-sm transition-colors hover:bg-brand-hover"
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-solid text-[15px] font-semibold text-brand-fg shadow-sm transition-colors hover:bg-brand-solid-hover"
     >
       <Plus className="size-[18px]" strokeWidth={2.4} />
       Add transaction
@@ -74,7 +77,8 @@ function TopBar() {
       <div className="flex h-14 items-center justify-between gap-3 px-4">
         <WorkspaceSwitcherSheet />
         <div className="flex items-center gap-1">
-          <LumaIcon size={30} className="hidden min-[400px]:block" />
+          <LumaIcon size={30} className="mr-1 hidden min-[400px]:block" />
+          <RemindersButton />
           <UserMenu compact />
         </div>
       </div>
@@ -116,7 +120,7 @@ function BottomNav() {
                     </button>
                   </div>
                 )}
-                <NavLink to={to} end={to === "/"} className={cn(tab, active ? "text-brand" : "text-subtle")}>
+                <NavLink to={to} end={to === "/"} className={cn(tab, active ? "text-brand-solid dark:text-brand" : "text-subtle")}>
                   <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} />
                   {label === "Transactions" ? "Activity" : label === "Dashboard" ? "Home" : label}
                 </NavLink>
@@ -126,7 +130,7 @@ function BottomNav() {
           <button
             type="button"
             onClick={() => setMoreOpen(true)}
-            className={cn(tab, moreActive ? "text-brand" : "text-subtle")}
+            className={cn(tab, moreActive ? "text-brand-solid dark:text-brand" : "text-subtle")}
             aria-haspopup="dialog"
           >
             <MoreHorizontal className="size-[22px]" strokeWidth={moreActive ? 2.2 : 1.8} />
@@ -163,6 +167,7 @@ export function AppShell() {
     <TransactionSheetProvider>
     <div className="min-h-dvh bg-bg">
       <ThemeSync />
+      <OfflineBanner />
       <Sidebar />
       <TopBar />
       <main className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-72">

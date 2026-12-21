@@ -21,7 +21,7 @@ function display(v: string | null, col: ReportColumn, currency: string): string 
 export function ReportTable({ doc }: { doc: ReportDoc }) {
   const wide = doc.columns.length > 5;
   return (
-    <div className="-mx-5 overflow-x-auto">
+    <div className="-mx-5 overflow-x-auto" tabIndex={0} role="region" aria-label="Report table (scrolls sideways)">
       <table className={cn("w-full border-separate border-spacing-0 text-sm", wide && "min-w-[720px]")}>
         <caption className="sr-only">
           {doc.title}, {doc.workspace}

@@ -168,7 +168,7 @@ export function CategoriesPage() {
 
   return (
     <>
-      <Link to="/settings" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-fg">
+      <Link to="/settings" className="-mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-fg">
         <ArrowLeft className="size-4" /> Settings
       </Link>
       <PageHeader

@@ -1,0 +1,65 @@
+# Runs on every push and pull request. Nothing here deploys or touches the
+# production database: the database job starts a throwaway local Supabase
+# inside the GitHub runner and deletes it when the job ends.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Typecheck, lint, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Production build
+        run: npm run build
+        env:
+          # Placeholders so the build runs; the real values live only in Vercel.
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      - name: No secret keys in the built app
+        run: |
+          if grep -rEl "sb_secret_[A-Za-z0-9_-]{20,}|service_role\"?:" dist; then
+            echo "A secret key pattern was found in dist/"; exit 1
+          fi
+      - run: npm audit --omit=dev --audit-level=high
+
+  database:
+    name: Database security tests (pgTAP + real-API isolation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start local Supabase (migrations applied from scratch)
+        run: npx supabase start -x studio,realtime,edge-runtime,logflare,vector,imgproxy,postgres-meta,supavisor,mailpit
+      - run: npm run db:test
+      - run: npm run verify:isolation
+      - name: Generated types match the migrations
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/lib/database.types.ts
+      - if: always()
+        run: npx supabase stop --no-backup

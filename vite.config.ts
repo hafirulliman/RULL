@@ -39,9 +39,9 @@ export default defineConfig({
       workbox: {
         // Cache the app shell only. Financial data is never cached by the
         // service worker: API calls always go to the network.
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,woff2}"],
         // Only precache Latin font subsets; others load on demand if ever needed.
-        globIgnores: ["**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2"],
+        globIgnores: ["**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2", "splash/**"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/auth\//, /^\/rest\//, /^\/storage\//],
         runtimeCaching: [],

@@ -22,7 +22,7 @@ Supabase (Postgres, Auth, Storage, RLS) · Vercel.
 | 3 Documents | Receipt capture & storage | ✅ Done |
 | 4 Reports | P&L, cash flow, monthly, ledger; PDF/Excel/CSV export | ✅ Done |
 | 5 Tax | Malaysian income tax estimate (YA 2025 rules verified against LHDN) | ✅ Done |
-| 6 Finalisation | iPhone testing, hardening, production | ⏭ Next |
+| 6 Finalisation | Security & performance review, iPhone/PWA polish, in-app reminders, CI, backup/restore | ✅ Done. Production deploy is yours: see `docs/SETUP.md` |
 
 ## Quick start
 

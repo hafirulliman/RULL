@@ -130,7 +130,7 @@ export function TransactionsPage() {
           >
             <SlidersHorizontal className="size-[18px]" />
             {activeFilterCount > 0 && !showFilters && (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">
+              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-brand-solid text-[11px] font-bold text-white">
                 {activeFilterCount}
               </span>
             )}

@@ -39,7 +39,7 @@ export const env: EnvStatus = (() => {
     };
   }
   try {
-    new URL(url);
+    if (!new URL(url).host) throw new Error("no host");
   } catch {
     return { ok: false, problem: "VITE_SUPABASE_URL is not a valid URL." };
   }

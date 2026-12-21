@@ -27,7 +27,7 @@ function WorkspaceOptions({ onPicked }: { onPicked: () => void }) {
       {memberships.map((m: Membership) => {
         const selected = m.workspace.id === active.workspace.id;
         return (
-          <li key={m.workspace.id}>
+          <li key={m.workspace.id} role="none">
             <button
               type="button"
               role="option"

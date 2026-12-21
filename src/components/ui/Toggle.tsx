@@ -1,16 +1,20 @@
+import { useId } from "react";
 import { cn } from "@/lib/cn";
 
 export function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string }) {
+  const id = useId();
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 py-1">
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-1">
       <span>
-        <span className="block text-sm font-medium">{label}</span>
-        {description && <span className="block text-sm text-muted">{description}</span>}
+        <span id={`${id}-label`} className="block text-sm font-medium">{label}</span>
+        {description && <span id={`${id}-desc`} className="block text-sm text-muted">{description}</span>}
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={description ? `${id}-desc` : undefined}
         onClick={() => onChange(!checked)}
         className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", checked ? "bg-brand" : "bg-border-strong")}
       >

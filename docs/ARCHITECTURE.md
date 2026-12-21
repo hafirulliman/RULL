@@ -183,20 +183,42 @@ never logged).
   and user-entered exchange rates are not in Phase 2. Splits need careful
   report rules; exchange rates belong with combined reports in Phase 4.
 
-### Phase 3 — documents (planned)
+### Phase 3 — built ✅ (`20261221000300_documents.sql`)
 
-* Private Storage bucket `receipts`; object path
-  `{workspace_id}/{yyyy}/{receipt_id}/{file_id}.{ext}`. Storage RLS checks
-  membership of the workspace in the first path segment.
-* `receipts` (workspace, merchant, date, total, notes), `receipt_files`
-  (storage path, original filename, MIME type, size, SHA-256, width/height),
-  `transaction_receipts` (many-to-many), `receipt_extractions` (OCR output,
-  `status` pending/confirmed/rejected — never becomes a transaction without
-  user confirmation), `documents` (other evidence files).
-* Allowed types: JPEG, PNG, HEIC/HEIF, WebP, PDF; size limit enforced in the
-  bucket config and in the UI. Images are compressed client-side for
-  previews; **the original file is always kept** for tax evidence.
-* Files are viewed through short-lived signed URLs.
+| Table / object | Key columns / rules |
+| --- | --- |
+| Storage bucket `receipts` | **Private**, 20 MiB per file, only JPEG, PNG, WebP, HEIC/HEIF and PDF. Created by the migration. Object path `{workspace_id}/{yyyy}/{document_id}/{file_id}.{ext}`, plus `{file_id}.thumb.jpg` previews. |
+| `documents` | workspace, `doc_type` (receipt, invoice, bill, statement, tax, other), title/merchant, `document_date`, optional `total` + `currency`, notes. |
+| `document_files` | One row per original: `storage_path`, optional `thumb_path`, original file name, MIME type, size, SHA-256, width/height. **Immutable** (no UPDATE). Up to 20 per document. |
+| `transaction_documents` | Many-to-many links between transactions and documents (composite keys keep both in the same workspace). |
+| `document_list` (view) | Documents with file/link counts, total size and a cover file, `security_invoker`. |
+| Storage policies | Read: workspace members. Upload: editors, only to a well-formed path inside their workspace. Delete: editors, only files no row refers to any more. **No update policy**, so an original can never be overwritten. |
+
+**Decisions made while building Phase 3 (in plain language):**
+
+* **The file's real type is checked, three times.** The app reads the first
+  bytes of each file (a `.jpg` that is really a web page is refused), the
+  bucket refuses any other declared type or anything over 20 MB, and the
+  database records the type and size from Storage's own record of the
+  upload, not from what the app says.
+* **Originals are never changed.** The photo or PDF you upload is stored
+  byte-for-byte as tax evidence. A small JPEG preview is made in the browser
+  for the receipts grid; it is a separate file.
+* **Files open through links that expire.** The bucket is private; the app
+  asks for a signed link valid for 10 minutes (5 for viewing), and only
+  members of the workspace can get one.
+* **Deleting a transaction keeps its receipts.** Evidence is never lost as a
+  side effect; the receipt shows as "Not linked" in Receipts. Deleting a
+  document is a separate, confirmed action that also removes its files.
+* **Duplicates are caught** by comparing SHA-256 fingerprints within the
+  workspace.
+* **Recording from a receipt is your choice.** "Create transaction" fills in
+  amount, date and merchant from the receipt; receipts with the same amount
+  within a week are suggested for linking. Nothing is created automatically.
+* **Deferred: reading receipts automatically (OCR).** It needs an external
+  service and careful review rules; not built, and nothing pretends it is.
+* The service worker never caches receipts or API responses, so private
+  files are not left in the browser's offline cache.
 
 ### Phase 4 — reports (planned)
 
@@ -256,8 +278,8 @@ never treated as taxable income; business income comes from the business P&L
 | --- | --- | --- |
 | 1 Foundation | Architecture, design system, brand assets, responsive shell, auth, workspaces + switching, Supabase integration, RLS, tests | **Done** |
 | 2 Core finance | Accounts, categories, transactions, transfers, recurring, dashboard, budgets | **Done** |
-| 3 Documents | Receipt capture/upload, storage policies, attachments | Next |
-| 4 Reports | Analytics, reports, PDF/CSV/XLSX export | Planned |
+| 3 Documents | Receipt capture/upload, storage policies, attachments | **Done** |
+| 4 Reports | Analytics, reports, PDF/CSV/XLSX export | Next |
 | 5 Tax | Verified LHDN rules, tax profiles, records, calculations | Planned |
 | 6 Finalisation | iPhone testing, security review, performance, notifications, production deploy | Planned |
 
@@ -295,6 +317,20 @@ audit trigger.
 
 ---
 
+## 7c. How Phase 3 was verified
+
+| Check | How | Result |
+| --- | --- | --- |
+| Database rules | 32 new pgTAP tests (124 in total): private bucket, size and type limits, path validation (incl. path traversal), type/size taken from Storage, file row requires a real upload in the right workspace, missing preview tolerated, files immutable, links, deleting a transaction keeps its receipt, second user and viewer blocked (rows and storage objects) | 124/124 pass |
+| API isolation | `npm run verify:isolation` extended to documents, files and the bucket through the real Storage API: signed links, download, list, upload, delete, linking, signed-out access, public URL, overwrite, deleting a file in use | 48/48 pass |
+| UI flows (iPhone + desktop dark) | Playwright: photo upload → preview via signed link → details → create transaction from receipt (prefilled, linked) → renamed HTML "jpg" rejected → duplicate detected → PDF + extra page → PDF opens via signed link → "Not linked" filter → attach while adding a transaction → paperclip on the row → deleting the transaction keeps the receipt → deleting the document removes rows **and stored files** → second user sees nothing, even by document ID. Each step cross-checked against the database and the bucket | 34/34 pass |
+| Regression | Phase 1 (18/18) and Phase 2 (31/31) browser suites re-run | Pass |
+| Production build | Production CSP: receipt thumbnails and full images load, no violations | Pass |
+| Backup script | `npm run backup:receipts` against the local stack: downloads and verifies all files; re-run skips them; a damaged local copy is re-downloaded | Pass |
+| Unit tests | `npm test` incl. file-type detection | 40/40 pass |
+
+---
+
 ## 8. Risks & open items
 
 1. **Brand asset resolution.** The supplied icon is 440×440 px, so the 512 px
@@ -314,5 +350,13 @@ audit trigger.
    uses the standard file input, which works in installed PWAs.
 6. **Deleting a user** is deliberately blocked while they own workspaces
    (`on delete restrict`) so financial history can't vanish by accident.
-7. **Offline** use is not a goal for v1; the app shell loads offline but data
+7. **Deleting a whole workspace** removes its database rows (including
+   receipts), but Storage files can only be removed through the Storage API.
+   No screen deletes workspaces today; the account-closure feature (Phase 6)
+   must delete the workspace's files first.
+8. **File type checks** look at the first bytes in the browser and the
+   declared type on the server; the server does not re-read file contents.
+   Files are only ever served back with their stored image/PDF type through
+   short-lived links, so a disguised file cannot run as a web page.
+9. **Offline** use is not a goal for v1; the app shell loads offline but data
    requires a connection.

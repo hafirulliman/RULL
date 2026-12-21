@@ -117,6 +117,46 @@ try {
   const txAfter = await A.c.from("transactions").select("amount").eq("id", tx.data.id).single();
   check("owner's transaction unchanged", Number(txAfter.data?.amount) === 12.34);
 
+  // ---- Receipts & files (Phase 3) ----
+  const doc = await A.c.from("documents").insert({ workspace_id: aPersonal.id, title: "Secret receipt" }).select().single();
+  check("owner can create a document", !doc.error);
+  const path = `${aPersonal.id}/2026/${doc.data.id}/${crypto.randomUUID()}.png`;
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4c20000000049454e44ae426082", "hex");
+  const up = await A.c.storage.from("receipts").upload(path, png, { contentType: "image/png" });
+  check("owner can upload into own workspace folder", !up.error);
+  const fileRow = await A.c.from("document_files").insert({ workspace_id: aPersonal.id, document_id: doc.data.id, storage_path: path, original_name: "r.png", mime_type: "image/png", size_bytes: png.length, sha256: "0".repeat(64) });
+  check("owner can register the file", !fileRow.error);
+
+  for (const t of ["documents", "document_files", "transaction_documents", "document_list"]) {
+    const r = await B.c.from(t).select("*").eq("workspace_id", aPersonal.id);
+    check(`second user reads 0 rows of owner's ${t}`, !r.error && r.data.length === 0);
+  }
+  const sign = await B.c.storage.from("receipts").createSignedUrl(path, 60);
+  check("second user cannot create a signed link to owner's file", !!sign.error);
+  const dl = await B.c.storage.from("receipts").download(path);
+  check("second user cannot download owner's file", !!dl.error);
+  const list = await B.c.storage.from("receipts").list(`${aPersonal.id}/2026/${doc.data.id}`);
+  check("second user cannot list owner's folder", (list.data ?? []).length === 0);
+  const bUp = await B.c.storage.from("receipts").upload(`${aPersonal.id}/2026/${doc.data.id}/${crypto.randomUUID()}.png`, png, { contentType: "image/png" });
+  check("second user cannot upload into owner's folder", !!bUp.error);
+  const bRm = await B.c.storage.from("receipts").remove([path]);
+  check("second user cannot delete owner's file", (bRm.data ?? []).length === 0);
+  const bLink = await B.c.from("transaction_documents").insert({ workspace_id: bPersonal, transaction_id: tx.data.id, document_id: doc.data.id });
+  check("second user cannot link owner's receipt", !!bLink.error);
+  const anonSign = await client().storage.from("receipts").createSignedUrl(path, 60);
+  check("signed-out requests cannot reach files", !!anonSign.error);
+  const pub = await fetch(`${API_URL}/storage/v1/object/public/receipts/${path}`);
+  check("bucket is not public", pub.status >= 400);
+  const over = await A.c.storage.from("receipts").upload(path, png, { contentType: "image/png", upsert: true });
+  check("even the owner cannot overwrite an original", !!over.error);
+  const sameRm = await A.c.storage.from("receipts").remove([path]);
+  check("a file still in use cannot be deleted from storage", (sameRm.data ?? []).length === 0);
+  const own = await A.c.storage.from("receipts").createSignedUrl(path, 60);
+  check("owner can open own file via signed link", !own.error && (await fetch(own.data.signedUrl)).status === 200);
+  // Clean up the stored object (the workspace delete below removes the rows).
+  await A.c.from("documents").delete().eq("id", doc.data.id);
+  await A.c.storage.from("receipts").remove([path]);
+
   const after = await A.c.from("workspaces").select("name").eq("id", aPersonal.id).single();
   check("owner's data unchanged", after.data?.name === aPersonal.name);
 } catch (e) {

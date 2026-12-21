@@ -19,9 +19,9 @@ select plan(34);
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
 values
   ('aaaaaaaa-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
-   'authenticated', 'authenticated', 'a@luma.test', '{"display_name":"User A"}'),
+   'authenticated', 'authenticated', 'a@pgtap.test', '{"display_name":"User A"}'),
   ('bbbbbbbb-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000000',
-   'authenticated', 'authenticated', 'b@luma.test', '{}');
+   'authenticated', 'authenticated', 'b@pgtap.test', '{}');
 
 create temporary table ids as
 select
@@ -163,7 +163,9 @@ select is((select name from public.workspaces where id = (select a_personal from
           'A''s workspace name unchanged by B');
 select is((select display_name from public.profiles where id = 'aaaaaaaa-0000-0000-0000-00000000000a'),
           'User A', 'A''s profile unchanged by B');
-select is((select count(*)::int from public.activity_logs where action = 'workspace.created'), 3,
+select is((select count(*)::int from public.activity_logs l join public.workspaces w on w.id = l.workspace_id
+           where l.action = 'workspace.created'
+             and w.owner_id in ('aaaaaaaa-0000-0000-0000-00000000000a', 'bbbbbbbb-0000-0000-0000-00000000000b')), 3,
           'workspace creations are audit-logged (2 personal + 1 business)');
 
 select * from finish();

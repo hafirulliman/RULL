@@ -56,6 +56,11 @@ Useful scripts:
    npx supabase db push        # applies supabase/migrations/*.sql in order
    ```
 
+   This also creates the private `receipts` Storage bucket (20 MB per file;
+   photos and PDFs only) and its access rules. Nothing needs to be set up by
+   hand in the dashboard. The free plan includes 1 GB of file storage, which
+   is roughly 5,000–10,000 phone receipts.
+
    *Alternative:* open **SQL Editor** in the dashboard and run each file in
    `supabase/migrations/` in filename order. Don't edit a migration that has
    already been applied — add a new one.
@@ -149,9 +154,22 @@ Financial and tax records must not be lost. Recommended, in order:
 
    Store the file encrypted (e.g. in an encrypted disk image or password
    manager attachment) — it contains all financial data.
-3. **Receipts (from Phase 3):** database backups do **not** include Storage
-   files. Download the `receipts` bucket periodically (Supabase CLI storage
-   commands or the dashboard). Phase 3 will add a documented, tested script.
+3. **Receipts and documents:** database backups do **not** include Storage
+   files. Back them up with the included script, from this repo on your
+   computer:
+
+   ```bash
+   SUPABASE_URL=https://<ref>.supabase.co \
+   SUPABASE_SECRET_KEY=<secret key: Project Settings → API keys> \
+   npm run backup:receipts -- ~/LUMA-backups/receipts
+   ```
+
+   It downloads every original file, checks each against the SHA-256
+   fingerprint recorded when it was uploaded, writes a `manifest.json`, and
+   skips files already backed up, so re-running it monthly is quick. It only
+   reads; it never changes anything in Supabase. The secret key bypasses all
+   access rules: type it in your own terminal only, never save it in the
+   repo, and keep the backup folder encrypted like the database dump.
 
 **Restore.** Supabase's managed backups (Pro) restore the whole project,
 including user accounts — that is the primary restore path. The manual dump

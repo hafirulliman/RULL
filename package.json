@@ -16,7 +16,8 @@
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts && oxfmt src/lib/database.types.ts",
     "db:test": "supabase test db",
     "db:reset": "supabase db reset",
-    "verify:isolation": "node scripts/verify-isolation.mjs"
+    "verify:isolation": "node scripts/verify-isolation.mjs",
+    "backup:receipts": "node scripts/backup-receipts.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

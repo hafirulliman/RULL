@@ -105,3 +105,10 @@ export function daysUntil(iso: string, now = new Date()): number {
   const b = parseISODate(iso).getTime();
   return Math.round((b - a) / 86_400_000);
 }
+
+/** ISO date shifted by whole days (local calendar). */
+export function addDaysISO(iso: string, days: number): string {
+  const d = parseISODate(iso);
+  d.setDate(d.getDate() + days);
+  return toISODate(d);
+}

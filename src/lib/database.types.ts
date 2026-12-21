@@ -222,6 +222,121 @@ export type Database = {
           },
         ];
       };
+      document_files: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          document_id: string;
+          height: number | null;
+          id: string;
+          mime_type: string;
+          original_name: string;
+          sha256: string;
+          size_bytes: number;
+          storage_path: string;
+          thumb_path: string | null;
+          width: number | null;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          document_id: string;
+          height?: number | null;
+          id?: string;
+          mime_type: string;
+          original_name: string;
+          sha256: string;
+          size_bytes: number;
+          storage_path: string;
+          thumb_path?: string | null;
+          width?: number | null;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string;
+          height?: number | null;
+          id?: string;
+          mime_type?: string;
+          original_name?: string;
+          sha256?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          thumb_path?: string | null;
+          width?: number | null;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_files_document_id_workspace_id_fkey";
+            columns: ["document_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "document_list";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "document_files_document_id_workspace_id_fkey";
+            columns: ["document_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["id", "workspace_id"];
+          },
+        ];
+      };
+      documents: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          currency: string | null;
+          doc_type: Database["public"]["Enums"]["document_type"];
+          document_date: string;
+          id: string;
+          notes: string | null;
+          title: string | null;
+          total: number | null;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string | null;
+          doc_type?: Database["public"]["Enums"]["document_type"];
+          document_date?: string;
+          id?: string;
+          notes?: string | null;
+          title?: string | null;
+          total?: number | null;
+          updated_at?: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string | null;
+          doc_type?: Database["public"]["Enums"]["document_type"];
+          document_date?: string;
+          id?: string;
+          notes?: string | null;
+          title?: string | null;
+          total?: number | null;
+          updated_at?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "documents_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_path: string | null;
@@ -383,6 +498,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "tags_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      transaction_documents: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          document_id: string;
+          transaction_id: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          document_id: string;
+          transaction_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string;
+          transaction_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transaction_documents_document_id_workspace_id_fkey";
+            columns: ["document_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "document_list";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transaction_documents_document_id_workspace_id_fkey";
+            columns: ["document_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "documents";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transaction_documents_transaction_id_workspace_id_fkey";
+            columns: ["transaction_id", "workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id", "workspace_id"];
+          },
+          {
+            foreignKeyName: "transaction_documents_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "workspaces";
@@ -681,6 +850,37 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      document_list: {
+        Row: {
+          cover_mime: string | null;
+          cover_path: string | null;
+          cover_thumb_path: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: string | null;
+          doc_type: Database["public"]["Enums"]["document_type"];
+          document_date: string;
+          file_count: number;
+          id: string;
+          link_count: number;
+          notes: string | null;
+          title: string | null;
+          total: number | null;
+          total_bytes: number;
+          updated_at: string;
+          workspace_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "documents_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       budget_progress: {
@@ -786,6 +986,7 @@ export type Database = {
         | "investment"
         | "other";
       category_kind: "income" | "expense";
+      document_type: "receipt" | "invoice" | "bill" | "statement" | "tax" | "other";
       recurrence_frequency: "daily" | "weekly" | "monthly" | "yearly";
       report_treatment: "normal" | "owner_drawing" | "owner_contribution" | "excluded";
       theme_preference: "system" | "light" | "dark";
@@ -921,6 +1122,7 @@ export const Constants = {
         "other",
       ],
       category_kind: ["income", "expense"],
+      document_type: ["receipt", "invoice", "bill", "statement", "tax", "other"],
       recurrence_frequency: ["daily", "weekly", "monthly", "yearly"],
       report_treatment: ["normal", "owner_drawing", "owner_contribution", "excluded"],
       theme_preference: ["system", "light", "dark"],

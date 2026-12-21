@@ -1,4 +1,4 @@
-import { Paperclip, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -11,16 +11,25 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/cn";
 import { today } from "@/lib/dates";
-import { financeError } from "@/lib/errors";
+import { financeError, friendlyError } from "@/lib/errors";
 import { amountToInput, parseAmountInput } from "@/lib/money";
 import { accountTypeLabel, useAccounts } from "@/features/accounts/api";
 import { useCategories } from "@/features/categories/api";
 import { CategoryIcon } from "@/features/categories/icons";
+import { Attachments } from "@/features/documents/Attachments";
+import { reportUpload } from "@/features/documents/report";
+import { useLinkDocument, useUploadFiles } from "@/features/documents/api";
+import { useWs } from "@/lib/wsQuery";
 import { useDeleteTransaction, useSaveTransaction, type TransactionType, type TransactionWithTags } from "./api";
 
 export interface TransactionDefaults {
   type?: TransactionType;
   accountId?: string;
+  amount?: string;
+  date?: string;
+  description?: string;
+  /** Receipts to attach once the transaction is saved. */
+  documentIds?: string[];
 }
 
 const typeOptions: { value: TransactionType; label: string; tone: "negative" | "positive" | "neutral" }[] = [
@@ -50,6 +59,11 @@ export function TransactionForm({
   const categories = useCategories();
   const save = useSaveTransaction();
   const del = useDeleteTransaction();
+  const upload = useUploadFiles();
+  const link = useLinkDocument();
+  const { canEdit } = useWs();
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [attaching, setAttaching] = useState(false);
 
   const usable = useMemo(
     () =>
@@ -70,13 +84,13 @@ export function TransactionForm({
   const currency = account?.currency ?? "MYR";
   const crossCurrency = type === "transfer" && !!toAccount && toAccount.currency !== currency;
 
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, existing.currency) : "");
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, existing.currency) : defaults?.amount ? amountToInput(defaults.amount, currency) : "");
   const [received, setReceived] = useState(
     existing?.transfer_amount && toAccount ? amountToInput(existing.transfer_amount, toAccount.currency) : "",
   );
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
-  const [date, setDate] = useState(existing?.date ?? today());
-  const [description, setDescription] = useState(existing?.description ?? "");
+  const [date, setDate] = useState(existing?.date ?? defaults?.date ?? today());
+  const [description, setDescription] = useState(existing?.description ?? defaults?.description ?? "");
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [tagsText, setTagsText] = useState((existing?.tags ?? []).join(", "));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -124,7 +138,7 @@ export function TransactionForm({
         : selectedCategory?.name ?? (type === "income" ? "Income" : "Expense"));
 
     try {
-      await save.mutateAsync({
+      const saved = await save.mutateAsync({
         id: existing?.id,
         input: {
           type,
@@ -140,6 +154,32 @@ export function TransactionForm({
         },
       });
       toast.success(existing ? "Transaction updated" : "Transaction added");
+
+      // Receipts: the transaction is already saved; report attachment problems
+      // separately so nothing is silently lost.
+      setAttaching(true);
+      try {
+        for (const documentId of defaults?.documentIds ?? []) {
+          await link.mutateAsync({ documentId, transactionId: saved.id, link: true });
+        }
+        if (pendingFiles.length) {
+          const r = await upload.mutateAsync({
+            files: pendingFiles,
+            linkTransactionId: saved.id,
+            newDocument: {
+              doc_type: "receipt",
+              title: desc.slice(0, 120),
+              document_date: date,
+              ...(type !== "transfer" ? { total: parsed.value as unknown as number, currency } : {}),
+            },
+          });
+          reportUpload(r, "receipt file");
+        }
+      } catch (err) {
+        toast.error(`Saved, but a receipt couldn't be attached: ${friendlyError(err)}`);
+      } finally {
+        setAttaching(false);
+      }
       onDone();
     } catch (err) {
       setErrors({ form: financeError(err) });
@@ -268,10 +308,13 @@ export function TransactionForm({
       <Field label="Tags" value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="e.g. trip, work" hint="Separate tags with commas." />
       <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Optional" />
 
-      <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-border-strong px-3.5 py-3 text-sm text-muted">
-        <Paperclip className="size-4 shrink-0" />
-        Receipt attachments arrive in Phase 3.
-      </div>
+      <Attachments
+        transactionId={existing?.id}
+        preLinkedIds={defaults?.documentIds ?? []}
+        pending={pendingFiles}
+        onPendingChange={setPendingFiles}
+        canEdit={canEdit}
+      />
 
       {errors.form && (
         <p role="alert" className="rounded-xl bg-negative-soft px-3.5 py-2.5 text-sm text-negative">
@@ -285,7 +328,7 @@ export function TransactionForm({
             Delete
           </Button>
         )}
-        <Button type="submit" size="lg" loading={save.isPending} className="sm:ml-auto sm:min-w-40">
+        <Button type="submit" size="lg" loading={save.isPending || attaching} className="sm:ml-auto sm:min-w-40">
           {existing ? "Save changes" : "Add transaction"}
         </Button>
       </div>
@@ -293,7 +336,7 @@ export function TransactionForm({
       <ConfirmDialog
         open={confirmDelete}
         title="Delete this transaction?"
-        description="Account balances and reports will update. This can't be undone."
+        description="Account balances and reports will update. Attached receipts are kept in Receipts. This can't be undone."
         confirmLabel="Delete"
         destructive
         loading={del.isPending}

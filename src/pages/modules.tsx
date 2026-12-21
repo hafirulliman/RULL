@@ -1,22 +1,5 @@
-import { BarChart3, ReceiptText, Scale } from "lucide-react";
+import { BarChart3, Scale } from "lucide-react";
 import { ComingSoon } from "./ComingSoon";
-
-export const ReceiptsPage = () => (
-  <ComingSoon
-    title="Receipts"
-    icon={ReceiptText}
-    phase="Phase 3"
-    summary="Capture receipts with your iPhone camera or upload photos and PDFs. Files are stored privately and only you can open them."
-    planned={[
-      "Camera capture and photo library upload",
-      "PDF documents",
-      "Multiple receipts per transaction",
-      "Organised by year and workspace",
-      "Private storage with expiring links",
-      "Originals preserved for tax evidence",
-    ]}
-  />
-);
 
 export const ReportsPage = () => (
   <ComingSoon

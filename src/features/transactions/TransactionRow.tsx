@@ -1,11 +1,11 @@
-import { ArrowRight, Repeat } from "lucide-react";
+import { ArrowRight, Paperclip, Repeat } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDay } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { AccountWithBalance } from "@/features/accounts/api";
 import type { Category } from "@/features/categories/api";
 import { CategoryIcon } from "@/features/categories/icons";
-import type { Transaction } from "./api";
+import type { Transaction, TransactionWithTags } from "./api";
 
 export function TransactionRow({
   t,
@@ -14,7 +14,7 @@ export function TransactionRow({
   onClick,
   showDate,
 }: {
-  t: Transaction;
+  t: Transaction | TransactionWithTags;
   accounts: Map<string, AccountWithBalance>;
   categories: Map<string, Category>;
   onClick?: () => void;
@@ -36,7 +36,10 @@ export function TransactionRow({
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="truncate text-[15px] font-medium">{t.description}</span>
-          {t.recurring_id && <Repeat className="size-3.5 shrink-0 text-subtle" aria-label="Recurring" />}
+          {t.recurring_id && <Repeat className="size-3.5 shrink-0 text-subtle" role="img" aria-label="Recurring" />}
+          {"documentCount" in t && !!t.documentCount && (
+            <Paperclip className="size-3.5 shrink-0 text-subtle" role="img" aria-label={`${t.documentCount} receipt${t.documentCount === 1 ? "" : "s"} attached`} />
+          )}
         </span>
         <span className="flex items-center gap-1 truncate text-[13px] text-muted">
           {isTransfer ? (

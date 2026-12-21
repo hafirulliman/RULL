@@ -5,7 +5,7 @@ import { useWs } from "@/lib/wsQuery";
 
 export type Transaction = Tables<"transactions">;
 export type TransactionType = Enums<"transaction_type">;
-export type TransactionWithTags = Transaction & { tags: string[] };
+export type TransactionWithTags = Transaction & { tags: string[]; documentCount?: number };
 
 export type SortKey = "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
 
@@ -34,7 +34,7 @@ export function useTransactions(filters: TransactionFilters) {
     queryFn: async ({ pageParam }) => {
       let q = getSupabase()
         .from("transactions")
-        .select("*, transaction_tags(tags(name))", { count: "exact" })
+        .select("*, transaction_tags(tags(name)), transaction_documents(document_id)", { count: "exact" })
         .eq("workspace_id", wsId);
       if (filters.from) q = q.gte("date", filters.from);
       if (filters.to) q = q.lte("date", filters.to);
@@ -58,9 +58,10 @@ export function useTransactions(filters: TransactionFilters) {
       }
       const { data, error, count } = await q.range(pageParam, pageParam + PAGE - 1);
       if (error) throw error;
-      const rows: TransactionWithTags[] = (data ?? []).map(({ transaction_tags, ...t }) => ({
+      const rows: TransactionWithTags[] = (data ?? []).map(({ transaction_tags, transaction_documents, ...t }) => ({
         ...t,
         tags: (transaction_tags ?? []).map((x) => x.tags?.name).filter((n): n is string => !!n),
+        documentCount: (transaction_documents ?? []).length,
       }));
       return { rows, count: count ?? 0, next: pageParam + PAGE };
     },
@@ -75,15 +76,16 @@ export function useRecentTransactions(limit = 6) {
     queryFn: async () => {
       const { data, error } = await getSupabase()
         .from("transactions")
-        .select("*, transaction_tags(tags(name))")
+        .select("*, transaction_tags(tags(name)), transaction_documents(document_id)")
         .eq("workspace_id", wsId)
         .order("date", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(limit);
       if (error) throw error;
-      return (data ?? []).map(({ transaction_tags, ...t }): TransactionWithTags => ({
+      return (data ?? []).map(({ transaction_tags, transaction_documents, ...t }): TransactionWithTags => ({
         ...t,
         tags: (transaction_tags ?? []).map((x) => x.tags?.name).filter((n): n is string => !!n),
+        documentCount: (transaction_documents ?? []).length,
       }));
     },
   });

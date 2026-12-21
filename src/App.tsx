@@ -20,7 +20,8 @@ import { CategoriesPage } from "@/features/categories/CategoriesPage";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
 import { RecurringPage } from "@/features/recurring/RecurringPage";
 import { TransactionsPage } from "@/features/transactions/TransactionsPage";
-import { ReceiptsPage, ReportsPage, TaxPage } from "@/pages/modules";
+import { ReceiptsPage } from "@/features/documents/ReceiptsPage";
+import { ReportsPage, TaxPage } from "@/pages/modules";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { SetupRequiredPage } from "@/pages/SetupRequiredPage";
 

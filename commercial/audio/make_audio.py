@@ -397,6 +397,7 @@ add(shimmer(2.4), 55.02, gain=0.22, bus=sfx)
 add(whoosh(0.8, 800, 7000), 56.2, gain=0.24, pan=0.2, bus=sfx)            # flip
 add(impact(2.4) * 0.7, 57.0, gain=0.4, bus=sfx)                           # favicon lands
 add(shimmer(2.6, 1760), 57.02, gain=0.18, bus=sfx)
+add(whoosh(0.9, 400, 5000), 57.35, gain=0.18, pan=-0.3, bus=sfx)              # favicon slides left, RULL in
 
 
 # ------------------------------------------------------------------ reverb & mix

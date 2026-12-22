@@ -313,7 +313,9 @@ function buildUI() {
   N.endWrap = document.createElement("div"); N.endWrap.className = "flipwrap"; ui.appendChild(N.endWrap);
   N.endMark = document.createElement("img"); N.endMark.src = "../assets/rull-wordmark-dark.png"; N.endMark.className = "endmark"; N.endWrap.appendChild(N.endMark);
   N.favicon = document.createElement("img"); N.favicon.src = "../assets/pwa-512.png"; N.favicon.className = "favicon"; N.endWrap.appendChild(N.favicon);
-  N.endName = el('RULL <span class="o">FINANCE.</span>', "kicker", 1150, "font-size:34px;letter-spacing:.5em;color:#fff;font-weight:700;padding-left:.5em");
+  // Lockup: favicon on the left, the official wordmark's RULL letters on the right
+  // (same artwork, clipped to its letters; letters span 33.3–98.4 % of its width).
+  N.endLetters = document.createElement("img"); N.endLetters.src = "../assets/rull-wordmark-dark.png"; N.endLetters.className = "endmark"; N.endWrap.appendChild(N.endLetters);
 }
 
 function nameLine(text, top, keep, big = false) {
@@ -423,8 +425,15 @@ function updateUI(t) {
   N.endMark.style.visibility = wmOn ? "visible" : "hidden";
   N.endMark.style.transform = `rotateY(${(f > 0 ? fdeg : deg).toFixed(3)}deg) scale(${lerp(0.88, 1, clamp01((k - 0.75) / 0.25)).toFixed(4)})`;
   N.favicon.style.visibility = favOn ? "visible" : "hidden";
-  N.favicon.style.transform = `rotateY(${(fdeg - 180).toFixed(3)}deg)`;
-  textAt(N.endName, t, 57.3, 61, 18);
+  // Favicon (300 px) → 200 px tile on the left; letters wipe in on the right; lockup centred.
+  const L = seg(t, 57.35, 58.25), lw = seg(t, 57.6, 58.45);
+  const TILE = 200, GAP = 48, LET_W = 728 * (0.984 - 0.333), x0 = (1080 - (TILE + GAP + LET_W)) / 2;
+  const tileDx = x0 + TILE / 2 - 540, lettersDx = x0 + TILE + GAP - 728 * 0.333 - (540 - 364);
+  N.favicon.style.transform = `translateX(${(tileDx * L).toFixed(2)}px) rotateY(${(fdeg - 180).toFixed(3)}deg) scale(${lerp(1, TILE / 300, L).toFixed(4)})`;
+  N.endLetters.style.visibility = lw > 0.001 ? "visible" : "hidden";
+  N.endLetters.style.opacity = Math.min(1, lw * 1.6).toFixed(3);
+  N.endLetters.style.transform = `translateX(${(lettersDx + (1 - lw) * 40).toFixed(2)}px)`;
+  N.endLetters.style.clipPath = `inset(0 ${lerp(66.7, 1.6, lw).toFixed(2)}% 0 33.3%)`;
 
   // Glow follows the hero: logo (scene 2/8) or phone.
   const glowLogo = inOut(t, 9.6, 14.6, 1.0, 0.6) * 0.75 + inOut(t, 54.0, 61, 1.0, 0.5) * 0.85;

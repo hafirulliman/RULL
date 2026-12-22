@@ -590,7 +590,8 @@ function buildUI() {
   N.big = el("", "bignum", 404); N.bigL = el("Estimated refund", "kicker", 548, "font-size:26px");
   [N.k9, N.h9] = H("Business", 'Got a business?<br><span class="o">One tap.</span>');
   N.pill = el('<span class="pill"><span id="pp">PERSONAL</span><span class="o">→</span><span id="pb">BUSINESS</span></span>', "", 418);
-  for (const k of Object.keys(N)) if (N[k] instanceof HTMLElement && N[k].classList.contains("abs") && !["line"].includes(k)) N[k].style.opacity = "0";
+  // Only the tour's own text starts hidden (the story's RUL line must keep its container visible).
+  for (const k of ["k1", "h1", "s1", "w1", "w2", "k2", "h2", "k3", "h3", "k4", "h4", "k5", "h5", "chips", "k6", "h6", "k7", "h7", "k8", "h8", "big", "bigL", "k9", "h9", "pill"]) N[k].style.opacity = "0";
 
   // Scene 8 · closing, everything on the vertical centre line (y ≈ 935)
   N.endWrap = document.createElement("div"); N.endWrap.className = "flipwrap"; ui.appendChild(N.endWrap);

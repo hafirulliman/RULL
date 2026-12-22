@@ -99,6 +99,18 @@ begin
   insert into budgets (workspace_id, category_id, amount, alert_percent) values
     (pws, null, 2800, 90), (pws, c_food, 800, 80), (pws, c_tr, 450, 80), (pws, c_shop, 700, 80);
 
+  -- Upcoming monthly bills (the app works out the next due date from start_date).
+  insert into recurring_transactions (workspace_id, type, account_id, category_id, amount, description, frequency, start_date) values
+    (pws, 'expense', bank, c_bill, 286.40, 'TNB electricity', 'monthly', '2026-12-28'),
+    (pws, 'expense', bank, (select id from categories where workspace_id = pws and name = 'Entertainment'), 54.90, 'Netflix', 'monthly', '2026-12-27'),
+    (pws, 'expense', bank, c_bill, 139.00, 'Unifi 300Mbps', 'monthly', '2027-01-03'),
+    (pws, 'expense', bank, c_bill, 42.00, 'Air Selangor', 'monthly', '2027-01-06'),
+    (pws, 'expense', bank, (select id from categories where workspace_id = pws and name = 'Insurance'), 200.00, 'Takaful protection', 'monthly', '2027-01-08');
+  insert into recurring_transactions (workspace_id, type, account_id, transfer_account_id, amount, description, frequency, start_date) values
+    (pws, 'transfer', bank, sav, 1000, 'Monthly savings', 'monthly', '2027-01-02');
+  insert into recurring_transactions (workspace_id, type, account_id, category_id, amount, description, frequency, start_date) values
+    (pws, 'income', bank, c_sal, 5500, 'Salary', 'monthly', '2027-01-01');
+
   -- ---------------- Business ----------------
   select id into c_sales from categories where workspace_id = bws and name = 'Sales';
   select id into c_svc   from categories where workspace_id = bws and name = 'Service Revenue';

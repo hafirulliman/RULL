@@ -33,7 +33,7 @@ const inOut = (t, a, b, fi = 0.6, fo = 0.5) => Math.min(seg(t, a, a + fi), 1 - s
 // --------------------------------------------------------------- footage ----
 // Scene time → recorded clip time. Speeds are close to 1× (see RULL_RENDER_REPORT.md).
 let SEGMENTS = []; // from timeline.json (shared with the soundtrack generator)
-const XFADE = 0.22;
+const XFADE = 0.06; // scene joins are hidden by the phone's whip turn
 const clips = {};
 async function loadClips() {
   SEGMENTS = (await (await fetch("./timeline.json")).json()).segments;
@@ -224,41 +224,107 @@ for (const [lx, ly] of [[-8, 8.5], [-8, -8.5], [7.5, 0]]) {
 const flash = new THREE.Mesh(new THREE.CircleGeometry(2, 24), new THREE.MeshStandardMaterial({ color: 0xe9e2c8, roughness: 0.4 }));
 flash.rotation.y = Math.PI; flash.position.set(plateau.position.x - 7.5, plateau.position.y + 10, -DEPTH / 2 - 1.4); phone.add(flash);
 
-// Phone choreography: eased between keyframes (pos in mm, rot in radians).
-const KEYS = [
-  { t: 14.4, p: [0, -330, -80], r: [0.6, -3.0, 0.28] },
-  { t: 16.4, p: [0, -20, 0], r: [0.05, -0.3, 0.0] },
-  { t: 22.6, p: [0, -20, 0], r: [0.03, -0.1, 0] },
-  { t: 23.7, p: [0, -20, 10], r: [0.05, 0.27, -0.01] },
-  { t: 29.6, p: [0, -20, 10], r: [0.04, 0.14, 0] },
-  { t: 30.6, p: [0, -22, 22], r: [0.06, -0.21, 0.01] },
-  { t: 38.6, p: [0, -22, 22], r: [0.04, -0.08, 0] },
-  { t: 39.6, p: [0, -20, 18], r: [0.03, 0.22, 0] },
-  { t: 45.6, p: [0, -20, 18], r: [0.03, 0.1, 0] },
-  { t: 46.6, p: [0, -20, 12], r: [0.06, -0.24, 0.01] },
-  { t: 52.6, p: [0, -20, 12], r: [0.04, -0.13, 0] },
+// Phone choreography (pos in mm, rot in radians). Each scene has its own shot —
+// push-in, low-angle orbit, macro close-up, phone-on-the-desk, a dive into the screen,
+// a high wide shot — and scenes are joined by a fast "whip" turn on the beat.
+const SHOTS = [
+  [14.4, [0, -330, -80], [0.6, -3.0, 0.28]],   // enters from below, back first
+  [16.2, [0, -25, 0], [0.05, -0.28, 0]],        // dashboard: hero
+  [19.7, [0, -12, 45], [0.02, 0.14, 0]],        //   slow push-in
+  [20.3, [-6, -32, -15], [-0.1, 0.6, 0.03]],    // accounts: low-angle orbit
+  [24.7, [6, -30, 5], [-0.08, -0.4, -0.02]],
+  [25.3, [0, -46, 108], [0.45, -0.12, 0.02]],   // budgets: macro on the bars
+  [29.7, [0, -41, 124], [0.42, 0.1, 0]],
+  [30.3, [0, -45, -10], [-0.85, 0, 0.32]],      // bills: phone on the desk
+  [33.7, [0, -35, 25], [-0.7, 0, 0.18]],
+  [34.3, [0, 0, 236], [0, 0, 0]],               // receipts: inside the screen
+  [36.3, [0, 0, 236], [0, 0, 0]],
+  [37.3, [0, -22, 10], [0.04, -0.24, 0]],       //   pull back out
+  [39.7, [0, -22, 18], [0.03, 0.1, 0]],
+  [40.3, [0, -58, -70], [0.04, 0.3, 0]],        // tax: wide, under the big number
+  [45.7, [0, -52, -40], [0.03, -0.16, 0]],
+  [46.3, [0, -34, -12], [0.05, 0, 0]],          // business: straight on
+  [50.6, [0, -30, 6], [0.04, -0.13, 0]],
 ];
+const WH = 0.3; // half-length of a whip turn
+const WHIPS = [[20, "y", 1], [25, "x", 1], [30, "y", -1], [34, "y", 1], [40, "x", -1], [46, "y", -1]];
+const whipAt = (t) => WHIPS.find(([b]) => t > b - WH && t < b + WH);
 // Closing: one eased 360° turn. The phone turns 270° (edge-on), then the official
 // wordmark turns in through the last 90°, so the phone "becomes" the logo.
-const SPIN = { a: 52.6, b: 55.0, p: [0, 3, -140] };
+const SPIN = { a: 50.6, b: 53.0, p: [0, 3, -140] };
 const spinK = (t) => seg(t, SPIN.a, SPIN.b);
 // Then the wordmark flips 180° into the favicon (swap at 90°, edge-on).
-const FLIP = { a: 56.2, b: 57.0 };
+const FLIP = { a: 54.2, b: 55.0 };
 function posePhone(t) {
-  const visible = t >= KEYS[0].t && spinK(t) < 0.75;
+  const visible = t >= SHOTS[0][0] && spinK(t) < 0.75;
   phone.visible = visible;
   if (!visible) return;
+  const last = SHOTS.at(-1);
   if (t > SPIN.a) {
-    const A = KEYS.at(-1), m = seg(t, SPIN.a, SPIN.a + 1.4), turn = spinK(t) * Math.PI * 2;
-    phone.position.set(0, lerp(A.p[1], SPIN.p[1], m), lerp(A.p[2], SPIN.p[2], m));
-    phone.rotation.set(lerp(A.r[0], 0, m), lerp(A.r[1], 0, m) + turn, lerp(A.r[2], 0, m));
+    const m = seg(t, SPIN.a, SPIN.a + 1.4), turn = spinK(t) * Math.PI * 2;
+    phone.position.set(0, lerp(last[1][1], SPIN.p[1], m), lerp(last[1][2], SPIN.p[2], m));
+    phone.rotation.set(lerp(last[2][0], 0, m), lerp(last[2][1], 0, m) + turn, lerp(last[2][2], 0, m));
     return;
   }
-  let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++;
-  const A = KEYS[i], B = KEYS[i + 1], k = seg(t, A.t, B.t);
-  const float = Math.sin(t * 0.9) * 1.6, sway = Math.sin(t * 0.6) * 0.012;
-  phone.position.set(lerp(A.p[0], B.p[0], k), lerp(A.p[1], B.p[1], k) + float, lerp(A.p[2], B.p[2], k));
-  phone.rotation.set(lerp(A.r[0], B.r[0], k), lerp(A.r[1], B.r[1], k) + sway, lerp(A.r[2], B.r[2], k));
+  let i = 0; while (i < SHOTS.length - 2 && t > SHOTS[i + 1][0]) i++;
+  const [ta, pa, ra] = SHOTS[i], [tb, pb, rb] = SHOTS[i + 1], k = seg(t, ta, tb);
+  const close = clamp01(1 - lerp(pa[2], pb[2], k) / 140); // no floating when close to the lens
+  const float = Math.sin(t * 0.9) * 1.6 * close, sway = Math.sin(t * 0.6) * 0.012 * close;
+  phone.position.set(lerp(pa[0], pb[0], k), lerp(pa[1], pb[1], k) + float, lerp(pa[2], pb[2], k));
+  phone.rotation.set(lerp(ra[0], rb[0], k), lerp(ra[1], rb[1], k) + sway, lerp(ra[2], rb[2], k));
+  const w = whipAt(t);
+  if (w) {
+    const turn = seg(t, w[0] - WH, w[0] + WH) * Math.PI * 2 * w[2];
+    if (w[1] === "y") phone.rotation.y += turn; else phone.rotation.x += turn;
+  }
+}
+
+// Cards that rise out of the screen: a crop of a real recorded frame, lifted towards
+// the camera while the screen behind dims. rect = CSS px of the 393 × 852 app view.
+const POPS = [
+  { a: 16.4, b: 19.3, clip: "dashboard", ct: 0.6, rect: [16, 268, 361, 130] },
+  { a: 21.5, b: 24.4, clip: "accounts", ct: 0.6, rect: [16, 354, 361, 80] },
+  { a: 26.6, b: 29.5, clip: "budgets", ct: 4.0, rect: [16, 507, 361, 93] },
+  { a: 31.0, b: 33.5, clip: "recurring", ct: 0.6, rect: [16, 318, 361, 60] },
+];
+const popGroup = new THREE.Group(); phone.add(popGroup);
+const popTex = {}; // one texture per card (a GPU texture cannot change size)
+const popMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false });
+const popMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), popMat); popGroup.add(popMesh);
+const glowCanvas = document.createElement("canvas"); glowCanvas.width = glowCanvas.height = 256;
+{
+  const g = glowCanvas.getContext("2d"), r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  r.addColorStop(0, "rgba(254,114,10,0.55)"); r.addColorStop(1, "rgba(254,114,10,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+}
+const glowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowCanvas), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+popGroup.add(glowMesh); glowMesh.position.z = -0.4;
+let popKey = "";
+async function updatePop(t) {
+  const p = POPS.find((x) => t > x.a && t < x.b);
+  const lift = p ? Math.min(seg(t, p.a, p.a + 0.55), 1 - seg(t, p.b - 0.5, p.b)) : 0;
+  popGroup.visible = lift > 0.001;
+  screen.material.color.setScalar(lerp(1, 0.5, lift));
+  if (!p) return;
+  const [x, y, w, h] = p.rect;
+  if (popKey !== p.clip) {
+    const img = await loadImg(frameFile(p.clip, p.ct));
+    const popCanvas = document.createElement("canvas");
+    popCanvas.width = w * 2; popCanvas.height = h * 2;
+    const c = popCanvas.getContext("2d");
+    c.clearRect(0, 0, w * 2, h * 2); c.save(); roundRect(c, 2, 2, w * 2 - 4, h * 2 - 4, 34); c.clip();
+    c.drawImage(img, x, y, w, h, 0, 0, w * 2, h * 2); c.restore();
+    c.strokeStyle = "rgba(254,114,10,0.85)"; c.lineWidth = 3; roundRect(c, 2, 2, w * 2 - 4, h * 2 - 4, 34); c.stroke();
+    popTex[p.clip] ??= new THREE.CanvasTexture(popCanvas);
+    popTex[p.clip].colorSpace = THREE.SRGBColorSpace; popTex[p.clip].anisotropy = 8;
+    popMat.map = popTex[p.clip]; popMat.needsUpdate = true; popKey = p.clip;
+  }
+  const wm = (w / 393) * SCR_W, hm = (h / 852) * SCR_H;
+  popGroup.position.set(((x + w / 2) / 393 - 0.5) * SCR_W, (0.5 - (y + h / 2) / 852) * SCR_H, DEPTH / 2 + 0.3 + lift * 26);
+  popGroup.scale.setScalar(1 + 0.12 * lift);
+  popGroup.rotation.set(-0.05 * lift, 0, 0);
+  popMesh.scale.set(wm, hm, 1); popMat.opacity = Math.min(1, lift * 3);
+  glowMesh.scale.set(wm * 1.5, hm * 2.6, 1); glowMesh.material.opacity = lift;
 }
 
 // -------------------------------------------------------------------- UI ----
@@ -283,7 +349,7 @@ const N = {};
 function buildUI() {
   // Scene 1 · the problem
   N.line = document.createElement("div"); N.line.id = "line"; ui.appendChild(N.line);
-  N.p1 = el("PERSONAL.", "word", 700); N.p2 = el("BUSINESS.", "word", 860); N.p3 = el('TAX.', "word o", 1020);
+  N.p1 = el("SALARY.", "word", 610); N.p2 = el("BILLS.", "word", 760); N.p3 = el("SAVINGS.", "word", 910); N.p4 = el('TAX.', "word o", 1060);
   N.q1 = el("IT'S TIME TO", "kicker", 820); N.q2 = el("TAKE CONTROL.", "head", 880, "font-size:104px");
 
   // Scene 2 · the story
@@ -298,16 +364,16 @@ function buildUI() {
     d.innerHTML = `${i ? '<i>·</i>' : ""}<b>${w[0]}</b>${w.slice(1)}`; N.rulLine.appendChild(d); return d;
   });
 
-  // App scenes
-  N.h3 = el("EVERYTHING AT<br>A GLANCE.", "head", 230); N.k3 = el("Dashboard", "kicker", 168);
-  N.h4 = el("ONE APP.<br>SEPARATE FINANCES.", "head", 230); N.k4 = el("Workspaces", "kicker", 168);
+  // App scenes (personal first; business is one short beat at the end)
+  N.k1 = el("Dashboard", "kicker", 168); N.h1 = el("EVERYTHING AT<br>A GLANCE.", "head", 230);
+  N.k2 = el("Accounts", "kicker", 168); N.h2 = el('ALL YOUR MONEY.<br><span class="o">ONE PLACE.</span>', "head", 230);
+  N.k3 = el("Budgets", "kicker", 168); N.h3 = el("KNOW BEFORE YOU<br>OVERSPEND.", "head", 230);
+  N.k4 = el("Bills &amp; reminders", "kicker", 168); N.h4 = el('NEVER MISS<br><span class="o">A BILL.</span>', "head", 230);
+  N.k5 = el("Receipts", "kicker", 168); N.h5 = el('CAPTURE. SAVE.<br><span class="o">ORGANISE.</span>', "head", 230);
+  N.k6 = el("Malaysian tax · YA 2025", "kicker", 168); N.h6 = el("BE READY FOR<br>TAX SEASON.", "head", 230);
+  N.big = el("", "bignum", 440); N.bigL = el("Estimated refund", "kicker", 585, "font-size:26px");
+  N.k7 = el("Business", "kicker", 168); N.h7 = el('GOT A BUSINESS TOO?<br><span class="o">ONE TAP.</span>', "head", 230);
   N.pill = el('<span class="pill"><span id="pp">PERSONAL</span><span class="o">→</span><span id="pb">BUSINESS</span></span>', "", 418);
-  N.h5a = el("EVERY RECEIPT<br>MATTERS.", "head", 230); N.k5 = el("Receipts", "kicker", 168);
-  N.h5b = el('CAPTURE. SAVE.<br><span class="o">ORGANISE.</span>', "head", 230);
-  N.h6a = el("BE READY FOR<br>TAX SEASON.", "head", 230); N.k6 = el("Malaysian tax · YA 2025", "kicker", 168);
-  N.h6b = el('BUILT FOR MALAYSIAN<br><span class="o">FINANCES.</span>', "head", 230);
-  N.h7 = el("YOUR NUMBERS.<br>CLEARLY PRESENTED.", "head", 230); N.k7 = el("Reports", "kicker", 168);
-  N.s7 = el("Profit &amp; loss · Comparison · Cash flow · PDF / Excel / CSV", "note", 418, "font-size:28px;color:#a4a4ad");
 
   // Scene 8 · closing, everything on the vertical centre line (y ≈ 935)
   N.endWrap = document.createElement("div"); N.endWrap.className = "flipwrap"; ui.appendChild(N.endWrap);
@@ -338,12 +404,12 @@ function measure() {
 }
 
 function updateUI(t) {
-  // ---------- 0–5 s: PERSONAL. BUSINESS. TAX. → IT'S TIME TO TAKE CONTROL.
+  // ---------- 0–5 s: SALARY. BILLS. SAVINGS. TAX. → IT'S TIME TO TAKE CONTROL.
   const lineIn = seg(t, 0.15, 1.1), lineOut = seg(t, 2.85, 3.3), lineGone = seg(t, 4.55, 5.0);
   N.line.style.opacity = (Math.min(lineIn * 1.2, 1) * (1 - lineGone)).toFixed(3);
   N.line.style.top = `${lerp(1230, 1080, lineOut)}px`;
   N.line.style.transform = `scaleX(${(lerp(0, 1, lineIn) * lerp(1, 0.32, lineOut)).toFixed(4)})`;
-  [[N.p1, 0.55], [N.p2, 1.2], [N.p3, 1.85]].forEach(([n, a]) => {
+  [[N.p1, 0.5], [N.p2, 1.0], [N.p3, 1.5], [N.p4, 2.0]].forEach(([n, a]) => {
     const kin = seg(t, a, a + 0.6), kout = seg(t, 2.75, 3.25);
     show(n, Math.min(kin, 1 - kout), (1 - kin) * 40 - kout * 30, lerp(1.06, 1, kin), (1 - kin) * 10 + kout * 8);
     n.style.letterSpacing = `${lerp(0.14, 0.02, kin).toFixed(3)}em`;
@@ -406,19 +472,23 @@ function updateUI(t) {
     show(d, Math.min(kin, 1 - kout), (1 - kin) * 26 - kout * 20, 1, (1 - kin) * 6);
   });
 
-  // ---------- 15–53 s: app scenes
-  textAt(N.k3, t, 15.9, 22.7); textAt(N.h3, t, 16.0, 22.8);
-  textAt(N.k4, t, 23.25, 29.7); textAt(N.h4, t, 23.35, 29.8);
-  textAt(N.pill, t, 23.8, 29.6, 18);
-  const biz = seg(t, 24.7, 25.2);
+  // ---------- 15–50.6 s: app scenes
+  textAt(N.k1, t, 15.9, 19.85); textAt(N.h1, t, 16.0, 19.9);
+  textAt(N.k2, t, 20.2, 24.85); textAt(N.h2, t, 20.3, 24.9);
+  textAt(N.k3, t, 25.2, 29.85); textAt(N.h3, t, 25.3, 29.9);
+  textAt(N.k4, t, 30.2, 33.85); textAt(N.h4, t, 30.3, 33.9);
+  textAt(N.k5, t, 36.6, 39.85); textAt(N.h5, t, 36.7, 39.9);   // after the dive out of the screen
+  textAt(N.k6, t, 40.2, 45.85); textAt(N.h6, t, 40.3, 45.9);
+  textAt(N.big, t, 40.6, 45.9, 20); textAt(N.bigL, t, 40.8, 45.85, 14);
+  const refund = 2585.67 * seg(t, 40.8, 42.6); // the app's own estimate for the demo data
+  N.big.textContent = "RM " + refund.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  textAt(N.k7, t, 46.2, 50.3); textAt(N.h7, t, 46.3, 50.4); textAt(N.pill, t, 46.6, 50.3, 18);
+  const biz = seg(t, 48.1, 48.6); // the recorded switch tap lands at ≈48.2 s
   const pp = document.getElementById("pp"), pb = document.getElementById("pb");
   pp.style.color = `rgba(255,255,255,${lerp(1, 0.45, biz).toFixed(3)})`;
   pb.style.color = biz > 0.5 ? "#fe720a" : `rgba(255,255,255,${lerp(0.45, 1, biz * 2).toFixed(3)})`;
-  textAt(N.k5, t, 30.3, 38.7); textAt(N.h5a, t, 30.4, 34.7); textAt(N.h5b, t, 34.9, 38.8);
-  textAt(N.k6, t, 39.3, 45.7); textAt(N.h6a, t, 39.4, 42.8); textAt(N.h6b, t, 43.0, 45.8);
-  textAt(N.k7, t, 46.3, 52.4); textAt(N.h7, t, 46.4, 52.5); textAt(N.s7, t, 46.9, 52.3, 18);
 
-  // ---------- 52.6–60 s: phone → wordmark (360° turn) → favicon (flip)
+  // ---------- 50.6–60 s: phone → wordmark (360° turn) → favicon (flip) → lockup
   const k = spinK(t), deg = k * 360 - 360; // wordmark angle: −90° → 0° over the last quarter turn
   const f = seg(t, FLIP.a, FLIP.b), fdeg = f * 180;
   const wmOn = k >= 0.75 && f < 0.5, favOn = f >= 0.5;
@@ -426,7 +496,7 @@ function updateUI(t) {
   N.endMark.style.transform = `rotateY(${(f > 0 ? fdeg : deg).toFixed(3)}deg) scale(${lerp(0.88, 1, clamp01((k - 0.75) / 0.25)).toFixed(4)})`;
   N.favicon.style.visibility = favOn ? "visible" : "hidden";
   // Favicon (300 px) → 200 px tile on the left; letters wipe in on the right; lockup centred.
-  const L = seg(t, 57.35, 58.25), lw = seg(t, 57.6, 58.45);
+  const L = seg(t, 55.35, 56.25), lw = seg(t, 55.6, 56.45);
   const TILE = 200, GAP = 48, LET_W = 728 * (0.984 - 0.333), x0 = (1080 - (TILE + GAP + LET_W)) / 2;
   const tileDx = x0 + TILE / 2 - 540, lettersDx = x0 + TILE + GAP - 728 * 0.333 - (540 - 364);
   N.favicon.style.transform = `translateX(${(tileDx * L).toFixed(2)}px) rotateY(${(fdeg - 180).toFixed(3)}deg) scale(${lerp(1, TILE / 300, L).toFixed(4)})`;
@@ -436,8 +506,8 @@ function updateUI(t) {
   N.endLetters.style.clipPath = `inset(0 ${lerp(66.7, 1.6, lw).toFixed(2)}% 0 33.3%)`;
 
   // Glow follows the hero: logo (scene 2/8) or phone.
-  const glowLogo = inOut(t, 9.6, 14.6, 1.0, 0.6) * 0.75 + inOut(t, 54.0, 61, 1.0, 0.5) * 0.85;
-  const glowPhone = inOut(t, 15.0, 54.2, 1.2, 0.8);
+  const glowLogo = inOut(t, 9.6, 14.6, 1.0, 0.6) * 0.75 + inOut(t, 52.0, 61, 1.0, 0.5) * 0.85;
+  const glowPhone = inOut(t, 15.0, 52.2, 1.2, 0.8) * (1 - 0.6 * inOut(t, 34.0, 36.9, 0.3, 0.6));
   document.getElementById("glow").style.opacity = Math.max(glowLogo, glowPhone).toFixed(3);
   document.getElementById("glow").style.top = `${t < 15 ? 860 : lerp(1130, 935, seg(t, SPIN.a, SPIN.b))}px`;
   // Fade in from black at the start, out at the very end.
@@ -460,7 +530,10 @@ window.renderFrame = async (f) => {
   await ready;
   const t = f / FPS;
   posePhone(t);
-  if (phone.visible) await drawScreen(t);
+  if (phone.visible) { await drawScreen(t); await updatePop(t); }
+  // Motion blur stand-in during whip turns.
+  const w = whipAt(t), blur = w ? Math.sin(Math.PI * seg(t, w[0] - WH, w[0] + WH)) * 7 : 0;
+  canvas.style.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : "none";
   updateUI(t);
   renderer.render(scene, camera);
   return t;

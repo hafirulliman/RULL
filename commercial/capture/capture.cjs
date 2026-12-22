@@ -62,6 +62,36 @@ async function home(p, workspace) {
     await p.keyboard.press("Escape");
   }
 
+  // Personal pages: accounts, budgets, recurring bills. Each starts on its page
+  // (the commercial joins scenes with a phone turn, so no navigation is shown).
+  const pageClip = async (name, route, waitText, scrollText, offset) => {
+    await p.goto(BASE + route);
+    await p.getByText(waitText).first().waitFor();
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(1500);
+    const r = new Recorder(p, name); await r.start();
+    await r.hold(1600);
+    r.mark("scroll"); await r.scrollTo((await offsetOf(p, p.getByText(scrollText))) - offset, 1500);
+    await r.hold(1700);
+    await r.stop();
+  };
+  if (want("accounts")) await pageClip("accounts", "/accounts", "Total balance", /^Touch 'n Go eWallet$/, 520);
+  if (want("budgets")) {
+    // November first, then a real tap on "Next month": December's bars slide to their values.
+    await p.goto(BASE + "/budgets");
+    await p.getByText("Total spending").first().waitFor();
+    await p.getByRole("button", { name: "Previous month" }).click();
+    await p.getByText("November 2026").waitFor();
+    await p.waitForTimeout(1500);
+    const r = new Recorder(p, "budgets"); await r.start();
+    await r.hold(1300);
+    await r.tap(p.getByRole("button", { name: "Next month" }), "next-month");
+    await p.getByText("December 2026").waitFor();
+    await r.hold(3200);
+    await r.stop();
+  }
+  if (want("recurring")) await pageClip("recurring", "/recurring", "Netflix", /^Takaful protection$/, 560);
+
   // 3 · Receipts: Take photo (test image stands in for the camera), save, create transaction.
   if (want("receipt")) {
     // Load the Receipts page and the transaction form once first, so the recording

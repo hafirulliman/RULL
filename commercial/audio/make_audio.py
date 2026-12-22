@@ -257,8 +257,8 @@ plan = [("Am", 5.0, 4.0), ("F", 9.0, 4.0), ("G", 13.0, 2.0)]
 t = 15.0
 names = ["Am", "F", "C", "G"]
 k = 0
-while t < 52.5:
-    plan.append((names[k % 4], t, min(2.0, 52.5 - t)))
+while t < 50.6:
+    plan.append((names[k % 4], t, min(2.0, 50.6 - t)))
     t += 2.0
     k += 1
 for name, start, d in plan:
@@ -285,7 +285,7 @@ for name, start, d in plan:
     notes = CHORDS[name] + [CHORDS[name][1] + 12]
     tt, k = max(start, 9.5), 0
     step = BEAT / 2 if start < 15 else BEAT / 4
-    while tt < start + d - 1e-6 and tt < 52.5:
+    while tt < start + d - 1e-6 and tt < 50.6:
         n = notes[[0, 2, 1, 3, 4, 3, 2, 1][k % 8]] + 12
         add(pluck(NOTE(n), 0.3), tt, gain=0.13 if start < 15 else 0.09, pan=0.3 if k % 2 else -0.3, bus=arp_bus)
         tt += step
@@ -301,9 +301,9 @@ music[1][:] += arp_bus[1]
 
 # --- 15–52.5 s: the full groove — four-on-the-floor, claps on 2 and 4, 16th hats,
 # off-beat bass, syncopated chord stabs; a fill into every scene change.
-FILLS = (23.0, 30.0, 39.0, 46.0)
+FILLS = (20.0, 25.0, 30.0, 34.0, 40.0, 46.0)
 t = 15.0
-while t < 52.5 - 1e-6:
+while t < 50.5 - 1e-6:
     b = round((t - 1.0) / BEAT) % 4
     in_fill = any(f - 0.5 <= t < f for f in FILLS)
     if not in_fill:
@@ -333,32 +333,32 @@ for name, start, d in plan:
         tt += BEAT
     freqs = [NOTE(n) for n in CHORDS[name]]
     for off in (0.75, 1.75):  # stabs on the "and" of beats 2 and 4 (syncopated)
-        if start + off < 52.5:
+        if start + off < 50.5:
             add(stab(freqs), start + off, gain=0.38, pan=-0.15 if off < 1 else 0.15, bus=music)
 
-# --- 52.5–55 s: the phone's 360° turn — drums drop out, roll + riser into the logo.
+# --- 50.5–53 s: the phone's 360° turn — drums drop out, roll + riser into the logo.
 for i in range(24):
-    at = 53.0 + 2.0 * (1 - (1 - i / 24) ** 1.6)  # accelerating
+    at = 51.0 + 2.0 * (1 - (1 - i / 24) ** 1.6)  # accelerating
     add(snare(0.1), at, gain=0.08 + 0.3 * i / 23, bus=drums)
-add(riser(2.4), 52.6, gain=0.26, bus=drums)
-add(pad_chord([NOTE(n) for n in CHORDS["G"]], 2.8, bright=1.6), 52.5, gain=0.4, bus=music)
+add(riser(2.4), 50.6, gain=0.26, bus=drums)
+add(pad_chord([NOTE(n) for n in CHORDS["G"]], 2.8, bright=1.6), 50.5, gain=0.4, bus=music)
 
-# --- 55 s: logo lands — big hit, C major; light groove until the flip.
-add(crash(2.6), 55.0, gain=0.24, bus=drums)
-add(pad_chord([NOTE(n) for n in CHORDS["Cadd9"]], 5.0, bright=1.5), 55.0, gain=0.6, bus=music)
-add(stab([NOTE(n) for n in CHORDS["Cadd9"]], 0.6), 55.0, gain=0.5, bus=music)
-t = 55.0
-while t < 56.0 - 1e-6:
+# --- 53 s: logo lands — big hit, C major; light groove until the flip.
+add(crash(2.6), 53.0, gain=0.24, bus=drums)
+add(pad_chord([NOTE(n) for n in CHORDS["Cadd9"]], 5.0, bright=1.5), 53.0, gain=0.6, bus=music)
+add(stab([NOTE(n) for n in CHORDS["Cadd9"]], 0.6), 53.0, gain=0.5, bus=music)
+t = 53.0
+while t < 54.0 - 1e-6:
     add(kick_punch(), t, gain=0.85, bus=drums); sidechain(t)
     add(bass_note(NOTE(36), BEAT / 2 * 0.85), t + BEAT / 2, gain=0.34, bus=music)
     add(hat(0.05), t + BEAT / 2, gain=0.12, bus=drums)
     t += BEAT
-# --- 57 s: favicon lands — final hit and a bell motif, then ring-out.
-add(stab([NOTE(n) for n in CHORDS["Cadd9"]], 0.8), 57.0, gain=0.5, bus=music)
-add(fft_filter(kick_punch(0.6), hi=400), 57.0, gain=0.9, bus=drums)
+# --- 55 s: favicon lands — final hit and a bell motif, then ring-out.
+add(stab([NOTE(n) for n in CHORDS["Cadd9"]], 0.8), 55.0, gain=0.5, bus=music)
+add(fft_filter(kick_punch(0.6), hi=400), 55.0, gain=0.9, bus=drums)
 for k, (n, dt) in enumerate([(76, 0.0), (79, 0.25), (84, 0.5), (83, 1.0), (79, 1.5)]):
-    add(bell(NOTE(n), 2.6), 57.0 + dt, gain=0.15, pan=(-0.3, 0.3)[k % 2], bus=music)
-add(pad_chord([NOTE(n) for n in CHORDS["Cadd9"]], 3.2, bright=1.0), 57.0, gain=0.45, bus=music)
+    add(bell(NOTE(n), 2.6), 55.0 + dt, gain=0.15, pan=(-0.3, 0.3)[k % 2], bus=music)
+add(pad_chord([NOTE(n) for n in CHORDS["Cadd9"]], 5.0, bright=1.0), 55.0, gain=0.45, bus=music)
 
 # --------------------------------------------------------------------- SFX
 sfx = (np.zeros(N), np.zeros(N))
@@ -376,7 +376,7 @@ for s in tl["segments"]:
             add(shutter(), at, gain=0.65, bus=sfx)
 
 # Scene 1 word hits, story transitions, the logo, phone moves, the ending.
-for at in (0.55, 1.2, 1.85):
+for at in (0.5, 1.0, 1.5, 2.0):
     add(impact(0.9) * 0.5 + np.pad(ui_click(), (0, int(0.9 * SR) - len(ui_click()))), at, gain=0.26, bus=sfx)
 add(whoosh(0.7, 500, 6000, rev=True), 2.7, gain=0.22, pan=-0.2, bus=sfx)
 add(impact(2.2), 3.45, gain=0.4, bus=sfx)
@@ -389,15 +389,18 @@ add(shimmer(2.2), 10.05, gain=0.2, bus=sfx)                               # offi
 for k in range(4):
     add(ui_click(), 10.95 + k * 0.32, gain=0.18, pan=-0.2 + k * 0.13, bus=sfx)
 add(whoosh(2.0, 120, 3500), 14.3, gain=0.4, bus=sfx)                      # phone enters
-for at in (22.6, 29.6, 38.6, 45.6):
-    add(whoosh(1.1, 300, 4500), at, gain=0.16, pan=(-0.3 if int(at) % 2 else 0.3), bus=sfx)
-add(whoosh(2.4, 150, 6000), 52.6, gain=0.34, bus=sfx)                     # 360° turn
-add(impact(3.0), 55.0, gain=0.5, bus=sfx)                                 # wordmark lands
-add(shimmer(2.4), 55.02, gain=0.22, bus=sfx)
-add(whoosh(0.8, 800, 7000), 56.2, gain=0.24, pan=0.2, bus=sfx)            # flip
-add(impact(2.4) * 0.7, 57.0, gain=0.4, bus=sfx)                           # favicon lands
-add(shimmer(2.6, 1760), 57.02, gain=0.18, bus=sfx)
-add(whoosh(0.9, 400, 5000), 57.35, gain=0.18, pan=-0.3, bus=sfx)              # favicon slides left, RULL in
+for i, at in enumerate((20.0, 25.0, 30.0, 34.0, 40.0, 46.0)):  # whip turns
+    add(whoosh(0.7, 400, 7000), at - 0.35, gain=0.26, pan=(-0.3, 0.3)[i % 2], bus=sfx)
+for at in (16.4, 21.5, 26.6, 31.0):  # cards rising out of the screen
+    add(shimmer(1.0, 1568), at + 0.15, gain=0.08, bus=sfx)
+    add(whoosh(0.5, 900, 6000), at, gain=0.1, bus=sfx)
+add(whoosh(2.4, 150, 6000), 50.6, gain=0.34, bus=sfx)                     # 360° turn
+add(impact(3.0), 53.0, gain=0.5, bus=sfx)                                 # wordmark lands
+add(shimmer(2.4), 53.02, gain=0.22, bus=sfx)
+add(whoosh(0.8, 800, 7000), 54.2, gain=0.24, pan=0.2, bus=sfx)            # flip
+add(impact(2.4) * 0.7, 55.0, gain=0.4, bus=sfx)                           # favicon lands
+add(shimmer(2.6, 1760), 55.02, gain=0.18, bus=sfx)
+add(whoosh(0.9, 400, 5000), 55.35, gain=0.18, pan=-0.3, bus=sfx)          # favicon slides left, RULL in
 
 
 # ------------------------------------------------------------------ reverb & mix

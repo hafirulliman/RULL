@@ -31,7 +31,10 @@ declare
   ty uuid;
 begin
   update profiles set display_name = 'Hafirull' where id = uid;
-  update user_preferences set theme = 'dark', last_workspace_id = pws where user_id = uid;
+  update user_preferences set theme = 'dark', last_workspace_id = pws,
+    -- Reminders: bills due within a week; budget and tax reminders off for this demo user.
+    notifications = '{"recurring": true, "budgets": false, "tax": false, "daysAhead": 7}'::jsonb
+    where user_id = uid;
 
   -- ---------------- Personal ----------------
   select id into c_food from categories where workspace_id = pws and name = 'Food & Drinks';

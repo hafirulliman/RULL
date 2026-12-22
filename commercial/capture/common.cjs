@@ -18,9 +18,9 @@ async function newPhone(browser) {
   }, SAFE_CSS);
   return ctx;
 }
-async function signIn(page) {
+async function signIn(page, email = EMAIL) {
   await page.goto(BASE + "/login");
-  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(BASE + "/");

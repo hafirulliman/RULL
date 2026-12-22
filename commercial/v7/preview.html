@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RULL v7 storyboard preview</title>
+<!-- Preview stills for three looks of the v7 storyboard. The phone is the same 3D model as the
+     commercial; its screen shows real app screenshots (local demo data). The home screen and
+     its app icons are drawn here (generic, no real brands); only the RULL icon is real. -->
+<script type="importmap">
+  { "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<style>
+  :root { --o: #fe720a; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  body { font-family: "Inter Display", Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  #bg, #ui, #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .A #bg { background: radial-gradient(70% 45% at 50% 60%, rgba(254,114,10,.2), rgba(0,0,0,0) 70%), radial-gradient(120% 70% at 50% 58%, #19191c, #050506); }
+  .B #bg { background: radial-gradient(80% 50% at 50% 58%, #ffffff, #efebe4 60%, #e4ded4); }
+  .C #bg { background: radial-gradient(60% 38% at 50% 0%, rgba(255,255,255,.13), rgba(0,0,0,0) 70%), radial-gradient(60% 40% at 50% 62%, rgba(254,114,10,.12), rgba(0,0,0,0) 70%), #060607; }
+  .A, .C { color: #f4f4f6; } .B { color: #141416; }
+  .abs { position: absolute; left: 0; right: 0; text-align: center; }
+  .kicker { font-weight: 600; font-size: 26px; letter-spacing: .32em; text-transform: uppercase; opacity: .6; }
+  .head { font-weight: 800; font-size: 78px; line-height: 1.03; letter-spacing: -.01em; }
+  .sub { font-weight: 500; font-size: 34px; opacity: .6; }
+  .o { color: var(--o); }
+  .B .head { font-weight: 700; letter-spacing: -.02em; }
+  /* C: captions sit low, left-aligned, with an index number */
+  .cap { position: absolute; left: 90px; right: 90px; bottom: 150px; }
+  .cap .idx { font-weight: 700; font-size: 26px; color: var(--o); letter-spacing: .2em; }
+  .cap .rule { width: 64px; height: 3px; background: var(--o); margin: 18px 0 26px; }
+  .cap .head { font-size: 64px; }
+  .cap .sub { margin-top: 14px; font-size: 30px; }
+  .chip { display: inline-block; padding: 12px 24px; margin: 0 6px; border-radius: 999px; border: 2px solid rgba(254,114,10,.55); background: rgba(254,114,10,.1); font-weight: 700; font-size: 26px; letter-spacing: .1em; }
+  .bignum { font-weight: 800; font-size: 136px; color: var(--o); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .name { position: absolute; font-weight: 700; font-size: 30px; letter-spacing: .18em; text-transform: uppercase; opacity: .7; }
+  .pill { display: inline-flex; gap: 20px; padding: 14px 30px; border-radius: 999px; border: 2px solid rgba(128,128,140,.35); font-weight: 700; font-size: 28px; letter-spacing: .18em; }
+</style>
+</head>
+<body><div id="bg"></div><canvas id="gl" width="1080" height="1920"></canvas><div id="ui"></div>
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const q = new URLSearchParams(location.search);
+const LOOK = q.get("look") || "A", S = +(q.get("s") || 0);
+document.body.className = LOOK;
+const light = LOOK === "B";
+
+// ------------------------------------------------------------------ three
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(1080, 1920, false); renderer.setClearColor(0, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.035).texture;
+const camera = new THREE.PerspectiveCamera(28, 1080 / 1920, 10, 3000);
+camera.position.set(0, 0, 462); camera.lookAt(0, 0, 0);
+const key = new THREE.DirectionalLight(0xffffff, light ? 2.6 : 2.2); key.position.set(-180, 260, 320); scene.add(key);
+const rim = new THREE.DirectionalLight(0xfe720a, light ? 1.0 : 2.6); rim.position.set(260, 60, -220); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xb8c4ff, 0.6); fill.position.set(220, -200, 200); scene.add(fill);
+
+const W = 70.6, H = 146.6, R = 11.6, DEPTH = 8.25, SCR_W = 64.6, SCR_H = 140.0;
+function rr(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0);
+  s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+  s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s;
+}
+function planarUV(g) {
+  g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - b.min.x) / (b.max.x - b.min.x), (p.getY(i) - b.min.y) / (b.max.y - b.min.y));
+  return g;
+}
+const titanium = new THREE.MeshPhysicalMaterial({ color: light ? 0x8a8a90 : 0x3a3a3f, metalness: 1, roughness: 0.3, clearcoat: 0.35, envMapIntensity: 1.25 });
+const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x232327, metalness: 0.35, roughness: 0.55 });
+const frontGlass = new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.06, clearcoat: 1 });
+function makePhone(canvas) {
+  const g = new THREE.Group(), bevel = 0.9;
+  const body = new THREE.ExtrudeGeometry(rr(W - 2 * bevel, H - 2 * bevel, R - bevel), { depth: DEPTH - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 10, curveSegments: 64 });
+  body.translate(0, 0, -(DEPTH - 2 * bevel) / 2); g.add(new THREE.Mesh(body, [backGlass, titanium]));
+  const f = new THREE.Mesh(new THREE.ShapeGeometry(rr(W - 1.2, H - 1.2, R - 0.6), 64), frontGlass); f.position.z = DEPTH / 2 + 0.02; g.add(f);
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const scr = new THREE.Mesh(planarUV(new THREE.ShapeGeometry(rr(SCR_W, SCR_H, 9.4), 64)), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  scr.position.z = DEPTH / 2 + 0.05; g.add(scr);
+  for (const [len, x, y] of [[5.5, -W / 2 - 0.15, 44], [11, -W / 2 - 0.15, 29], [11, -W / 2 - 0.15, 14], [17, W / 2 + 0.15, 22]]) {
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.75, len, 8, 16), titanium); m.position.set(x, y, 0); m.scale.set(1, 1, 2.6); g.add(m);
+  }
+  scene.add(g); return g;
+}
+
+// ------------------------------------------------------------ screen canvases
+const SW = 786, SH = 1704;
+const img = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const ST = (n) => `../build/v7/stills/${n}.png`;
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function statusBar(c, dark = true) {
+  c.save(); c.fillStyle = dark ? "#fff" : "#111"; c.font = "600 33px Inter"; c.textAlign = "center"; c.fillText("9:41", 132, 74);
+  for (let i = 0; i < 4; i++) { const h = 9 + i * 5; rrect(c, 560 + i * 10, 70 - h, 7, h, 2); c.fill(); }
+  rrect(c, 664, 55, 38, 16, 4); c.fill(); c.globalAlpha = .45; c.lineWidth = 2.4; c.strokeStyle = c.fillStyle; rrect(c, 660, 51, 50, 24, 7); c.stroke(); c.globalAlpha = 1;
+  c.fillStyle = "#000"; rrect(c, 268, 22, 250, 74, 37); c.fill(); c.restore();
+}
+function tap(c, x, y, r = 46) { // x, y in app points
+  c.save(); c.fillStyle = "rgba(255,255,255,.28)"; c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 4;
+  c.beginPath(); c.arc(x * 2, y * 2, r, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+}
+async function appScreen(name, opts = {}) {
+  const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const c = cv.getContext("2d");
+  const src = name.endsWith(".jpg") ? name : ST(name);
+  c.drawImage(await img(src), 0, 0, SW, SH);
+  if (opts.split) { // right half dark, left half light, diagonal seam
+    const d = await img(ST(opts.split));
+    c.save(); c.beginPath(); c.moveTo(SW * 0.62, 0); c.lineTo(SW, 0); c.lineTo(SW, SH); c.lineTo(SW * 0.38, SH); c.closePath(); c.clip();
+    c.drawImage(d, 0, 0, SW, SH); c.restore();
+    c.strokeStyle = "#fe720a"; c.lineWidth = 5; c.beginPath(); c.moveTo(SW * 0.62, 0); c.lineTo(SW * 0.38, SH); c.stroke();
+  }
+  statusBar(c, !opts.lightBar);
+  if (opts.tap) tap(c, ...opts.tap);
+  return cv;
+}
+// A plain home screen: generic icons (no real apps or brands) plus the real RULL icon.
+async function homeScreen(opts = {}) {
+  const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH; const c = cv.getContext("2d");
+  const g = c.createLinearGradient(0, 0, SW, SH); g.addColorStop(0, "#2b1d14"); g.addColorStop(0.5, "#14141a"); g.addColorStop(1, "#0d1220"); c.fillStyle = g; c.fillRect(0, 0, SW, SH);
+  const blob = c.createRadialGradient(560, 520, 10, 560, 520, 520); blob.addColorStop(0, "rgba(254,114,10,.35)"); blob.addColorStop(1, "rgba(254,114,10,0)"); c.fillStyle = blob; c.fillRect(0, 0, SW, SH);
+  const apps = [["Photos", "#f5a524", "sun"], ["Camera", "#4b4b52", "lens"], ["Chat", "#2fb36b", "bubble"], ["Mail", "#2f7de1", "mail"],
+    ["Calendar", "#f2f2f4", "cal"], ["Clock", "#1c1c20", "clock"], ["Weather", "#3aa0f0", "cloud"], ["Maps", "#3fb28f", "pin"],
+    ["Music", "#f0445a", "note"], ["Notes", "#f6c945", "lines"], ["Social", "#8a5cf6", "people"], ["Videos", "#e8453c", "play"],
+    ["Shop", "#ff8a3d", "bag"], ["News", "#ef4b5f", "lines"], ["Fitness", "#20c38b", "ring"], ["RULL", null, "rull"]];
+  const rullImg = await img("../assets/pwa-512.png");
+  const S = 132, gx = (SW - 4 * S) / 5, top = 170;
+  let rullPos;
+  apps.forEach(([label, col, glyph], i) => {
+    const x = gx + (i % 4) * (S + gx), y = top + Math.floor(i / 4) * (S + 86);
+    c.save(); rrect(c, x, y, S, S, 32); c.clip();
+    if (glyph === "rull") { c.drawImage(rullImg, x, y, S, S); rullPos = [x + S / 2, y + S / 2]; }
+    else {
+      const gg = c.createLinearGradient(x, y, x, y + S); gg.addColorStop(0, col); gg.addColorStop(1, shade(col, -28)); c.fillStyle = gg; c.fillRect(x, y, S, S);
+      drawGlyph(c, glyph, x + S / 2, y + S / 2, col === "#f2f2f4" || col === "#f6c945" ? "#333" : "#fff");
+    }
+    c.restore();
+    c.fillStyle = "#fff"; c.font = "500 25px Inter"; c.textAlign = "center"; c.fillText(label, x + S / 2, y + S + 36);
+  });
+  // dock
+  c.fillStyle = "rgba(255,255,255,.14)"; rrect(c, 28, SH - 250, SW - 56, 190, 60); c.fill();
+  ["#2fb36b", "#2f7de1", "#f0445a", "#4b4b52"].forEach((col, i) => {
+    const x = gx + i * (S + gx), y = SH - 222; c.save(); rrect(c, x, y, S, S, 32); c.clip(); c.fillStyle = col; c.fillRect(x, y, S, S);
+    drawGlyph(c, ["phone", "globe", "note", "gear"][i], x + S / 2, y + S / 2, "#fff"); c.restore();
+  });
+  statusBar(c, true);
+  if (opts.tap) { c.save(); c.fillStyle = "rgba(255,255,255,.3)"; c.strokeStyle = "#fff"; c.lineWidth = 5; c.beginPath(); c.arc(rullPos[0], rullPos[1], 58, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore(); }
+  if (opts.open) { // the app expanding out of its icon
+    const k = opts.open, d = await img(ST("h_dash"));
+    const w = lerp(132, SW, k), h = lerp(132, SH, k), x = lerp(rullPos[0] - 66, 0, k), y = lerp(rullPos[1] - 66, 0, k);
+    c.fillStyle = `rgba(0,0,0,${0.5 * k})`; c.fillRect(0, 0, SW, SH);
+    c.save(); rrect(c, x, y, w, h, lerp(32, 60, k)); c.clip(); c.drawImage(d, x, y, w, h); c.restore();
+    statusBar(c, true);
+  }
+  return { cv, rullPos };
+}
+const lerp = (a, b, k) => a + (b - a) * k;
+function shade(hex, amt) { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, v + amt)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
+function drawGlyph(c, g, cx, cy, col) {
+  c.save(); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 7; c.lineCap = "round"; c.lineJoin = "round";
+  const P = () => c.beginPath();
+  switch (g) {
+    case "sun": P(); c.arc(cx, cy, 20, 0, 7); c.fill(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P(); c.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30); c.lineTo(cx + Math.cos(a) * 42, cy + Math.sin(a) * 42); c.stroke(); } break;
+    case "lens": P(); c.arc(cx, cy, 28, 0, 7); c.stroke(); P(); c.arc(cx, cy, 12, 0, 7); c.fill(); break;
+    case "bubble": P(); c.ellipse(cx, cy - 4, 38, 30, 0, 0, 7); c.fill(); P(); c.moveTo(cx - 20, cy + 20); c.lineTo(cx - 30, cy + 38); c.lineTo(cx - 4, cy + 24); c.fill(); break;
+    case "mail": rrect(c, cx - 38, cy - 26, 76, 52, 8); c.stroke(); P(); c.moveTo(cx - 36, cy - 22); c.lineTo(cx, cy + 6); c.lineTo(cx + 36, cy - 22); c.stroke(); break;
+    case "cal": c.font = "700 54px Inter"; c.textAlign = "center"; c.fillStyle = "#e5484d"; c.fillText("22", cx, cy + 24); break;
+    case "clock": P(); c.arc(cx, cy, 38, 0, 7); c.strokeStyle = "#fff"; c.stroke(); P(); c.moveTo(cx, cy); c.lineTo(cx, cy - 24); c.moveTo(cx, cy); c.lineTo(cx + 18, cy + 8); c.stroke(); break;
+    case "cloud": P(); c.arc(cx - 14, cy + 4, 20, 0, 7); c.arc(cx + 12, cy - 6, 26, 0, 7); c.arc(cx + 30, cy + 10, 16, 0, 7); c.fill(); break;
+    case "pin": P(); c.arc(cx, cy - 10, 22, Math.PI, 0); c.lineTo(cx, cy + 34); c.closePath(); c.fill(); break;
+    case "note": P(); c.moveTo(cx - 12, cy + 24); c.lineTo(cx - 12, cy - 30); c.lineTo(cx + 26, cy - 38); c.lineTo(cx + 26, cy + 14); c.stroke(); P(); c.arc(cx - 22, cy + 26, 12, 0, 7); c.fill(); P(); c.arc(cx + 16, cy + 16, 12, 0, 7); c.fill(); break;
+    case "lines": for (let i = 0; i < 4; i++) { P(); c.moveTo(cx - 34, cy - 30 + i * 20); c.lineTo(cx + (i === 3 ? 8 : 34), cy - 30 + i * 20); c.stroke(); } break;
+    case "people": P(); c.arc(cx - 14, cy - 12, 14, 0, 7); c.arc(cx + 18, cy - 8, 12, 0, 7); c.fill(); P(); c.ellipse(cx - 14, cy + 26, 26, 16, 0, Math.PI, 0); c.fill(); P(); c.ellipse(cx + 20, cy + 26, 20, 13, 0, Math.PI, 0); c.fill(); break;
+    case "play": P(); c.moveTo(cx - 16, cy - 26); c.lineTo(cx + 28, cy); c.lineTo(cx - 16, cy + 26); c.closePath(); c.fill(); break;
+    case "bag": rrect(c, cx - 30, cy - 14, 60, 50, 8); c.fill(); P(); c.arc(cx, cy - 14, 16, Math.PI, 0); c.stroke(); break;
+    case "ring": P(); c.arc(cx, cy, 30, -1.4, 4.2); c.lineWidth = 12; c.stroke(); break;
+    case "phone": P(); c.lineWidth = 14; c.arc(cx, cy, 28, 0.8, 2.4); c.stroke(); break;
+    case "globe": P(); c.arc(cx, cy, 32, 0, 7); c.stroke(); P(); c.ellipse(cx, cy, 14, 32, 0, 0, 7); c.stroke(); P(); c.moveTo(cx - 32, cy); c.lineTo(cx + 32, cy); c.stroke(); break;
+    case "gear": P(); c.arc(cx, cy, 24, 0, 7); c.lineWidth = 12; c.stroke(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P(); c.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30); c.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); c.stroke(); } break;
+  }
+  c.restore();
+}
+
+// --------------------------------------------------------------- the text
+const ui = document.getElementById("ui");
+function text({ kicker, head, sub, idx }) {
+  if (LOOK === "C") {
+    ui.innerHTML += `<div class="cap"><div class="idx">${idx}</div><div class="rule"></div><div class="head">${head.replace(/<br>/g, " ")}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+  } else {
+    ui.innerHTML += `<div class="abs kicker" style="top:170px">${kicker}</div><div class="abs head" style="top:228px">${head}</div>${sub ? `<div class="abs sub" style="top:${head.includes("<br>") ? 400 : 330}px">${sub}</div>` : ""}`;
+  }
+}
+const add = (html) => (ui.innerHTML += html);
+// phone placement: A/B keep text on top, so the phone sits lower; C keeps captions low.
+const Y = LOOK === "C" ? 14 : -28;
+
+const SCENES = [
+  ["1 · Built for two", async () => {
+    const a = makePhone(await appScreen("w_dash")), b = makePhone(await appScreen("h_dash"));
+    a.position.set(-35, Y - 2, -60); a.rotation.set(0.04, 0.3, 0.02); a.scale.setScalar(0.8);
+    b.position.set(35, Y - 2, -60); b.rotation.set(0.04, -0.3, -0.02); b.scale.setScalar(0.8);
+    text({ idx: "01", kicker: "For couples", head: 'Two of you.<br><span class="o">One RULL.</span>', sub: "Each with your own dashboard and accounts." });
+    const ny = LOOK === "C" ? 1420 : 1745;
+    add(`<div class="name" style="left:150px;top:${ny}px">Atiqah</div><div class="name" style="right:150px;top:${ny}px">Hafirull</div>`);
+  }],
+  ["2 · Home screen, tap RULL", async () => {
+    const p = makePhone((await homeScreen({ tap: true })).cv); p.position.set(0, Y, 0); p.rotation.set(0.05, -0.18, 0);
+    text({ idx: "02", kicker: "On your iPhone", head: 'Right on your<br><span class="o">home screen.</span>', sub: "" });
+  }],
+  ["3 · Zoom into the icon", async () => {
+    const h = await homeScreen({ tap: true }), p = makePhone(h.cv);
+    const lx = (h.rullPos[0] / SW - 0.5) * SCR_W, ly = (0.5 - h.rullPos[1] / SH) * SCR_H;
+    p.position.set(-lx * 1.0, -ly * 1.0 + (LOOK === "C" ? 6 : -10), 300); p.rotation.set(0, 0, 0);
+  }],
+  ["4 · The app opens", async () => {
+    const p = makePhone((await homeScreen({ open: 0.62 })).cv); p.position.set(0, Y, 40); p.rotation.set(0.03, -0.08, 0);
+  }],
+  ["5 · Light & dark, live switch", async () => {
+    const p = makePhone(await appScreen("h_dash_light", { split: "h_dash", lightBar: true, tap: [356, 62, 34] })); p.position.set(0, Y, 0); p.rotation.set(0.05, 0.2, 0);
+    text({ idx: "03", kicker: "Light & dark", head: 'Day or night,<br><span class="o">your way.</span>', sub: "" });
+  }],
+  ["6 · Dashboard", async () => {
+    const p = makePhone(await appScreen("h_dash", { tap: [90, 176] })); p.position.set(0, Y, 10); p.rotation.set(0.05, -0.22, 0);
+    text({ idx: "04", kicker: "Dashboard", head: 'Everything<br><span class="o">at a glance.</span>', sub: "" });
+  }],
+  ["7 · Accounts", async () => {
+    const p = makePhone(await appScreen("h_accounts_scrolled")); p.position.set(0, Y - 10, 0); p.rotation.set(0.04, 0.24, 0);
+    text({ idx: "05", kicker: "Accounts", head: 'Every ringgit,<br><span class="o">every account.</span>', sub: "" });
+    add(`<div class="abs" style="top:${LOOK === "C" ? 140 : 400}px">${["BANK", "SAVINGS", "CASH", "E-WALLET"].map((x) => `<span class="chip">${x}</span>`).join("")}</div>`);
+  }],
+  ["8 · Bills & reminders", async () => {
+    const p = makePhone(await appScreen("h_reminders")); p.position.set(0, Y, 0); p.rotation.set(0.05, -0.2, 0);
+    text({ idx: "06", kicker: "Bills & reminders", head: 'Never miss<br><span class="o">a bill.</span>', sub: "" });
+  }],
+  ["9 · Receipts: snap or upload", async () => {
+    const p = makePhone(await appScreen("h_receipts", { tap: [111, 315] })); p.position.set(0, Y, 0); p.rotation.set(0.05, 0.2, 0);
+    text({ idx: "07", kicker: "Receipts", head: 'Snap it.<br><span class="o">Or upload it.</span>', sub: "" });
+  }],
+  ["10 · Malaysian tax, counting up", async () => {
+    const p = makePhone(await appScreen("h_tax")); p.position.set(0, LOOK === "C" ? -8 : -55, -70); p.rotation.set(0.04, 0.26, 0);
+    if (LOOK === "C") { text({ idx: "08", kicker: "", head: 'Tax season,<br>ready.', sub: "Estimated refund · YA 2025" }); add(`<div class="abs bignum" style="top:70px">RM 2,585.67</div>`); }
+    else { text({ idx: "08", kicker: "Malaysian tax · YA 2025", head: "Be ready for<br>tax season.", sub: "" }); add(`<div class="abs bignum" style="top:400px">RM 2,585.67</div><div class="abs kicker" style="top:560px">Estimated refund</div>`); }
+  }],
+  ["11 · Personal → Business", async () => {
+    const p = makePhone(await appScreen("../concepts/frames/switch_biz.jpg", { tap: [110, 81] })); p.position.set(0, Y - 10, -10); p.rotation.set(0.05, 0, 0);
+    text({ idx: "09", kicker: "Business", head: 'Got a business?<br><span class="o">One tap.</span>', sub: "" });
+    add(`<div class="abs" style="top:${LOOK === "C" ? 140 : 420}px"><span class="pill"><span style="opacity:.5">PERSONAL</span><span class="o">→</span><span class="o">BUSINESS</span></span></div>`);
+  }],
+];
+window.N = SCENES.length; window.TITLE = SCENES[S][0];
+window.ready = (async () => {
+  await document.fonts.load('600 33px Inter'); await document.fonts.load('800 60px "Inter Display"');
+  await SCENES[S][1]();
+  renderer.render(scene, camera);
+  return true;
+})();
+</script>
+</body></html>

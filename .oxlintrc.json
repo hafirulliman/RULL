@@ -69,6 +69,7 @@
   "ignorePatterns": [
     "dist",
     "src/lib/database.types.ts",
-    "dev-dist"
+    "dev-dist",
+    "commercial"
   ]
 }

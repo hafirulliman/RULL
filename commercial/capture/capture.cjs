@@ -1,0 +1,137 @@
+// Captures the five real RULL journeys used in the commercial, from the
+// production build, signed in as the LOCAL demo user (run demo-reset.sh first).
+const { chromium } = require("playwright");
+const path = require("path");
+const { BASE, newPhone, signIn } = require("./common.cjs");
+const { Recorder } = require("./recorder.cjs");
+const RECEIPT = path.join(__dirname, "sample-mart-receipt.jpg");
+
+const only = process.argv.slice(2);
+const want = (n) => !only.length || only.includes(n);
+const vis = (l) => l.filter({ visible: true }).first();
+const offsetOf = (p, loc) => loc.first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+
+async function home(p, workspace) {
+  await p.goto(BASE + "/");
+  await p.getByText("Total balance").waitFor();
+  const head = await p.locator("header").first().innerText();
+  if (!head.includes(workspace)) {
+    await vis(p.getByRole("button", { name: /Switch workspace/ })).click();
+    await p.getByRole("option", { name: new RegExp(workspace) }).click();
+    await p.waitForTimeout(800);
+  }
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.waitForTimeout(1500);
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await newPhone(browser);
+  const p = await ctx.newPage();
+  await signIn(p);
+
+  // 1 · Dashboard (personal): balance, income, expenses, net, chart, categories.
+  if (want("dashboard")) {
+    await home(p, "Personal");
+    const r = new Recorder(p, "dashboard"); await r.start();
+    await r.hold(1800);
+    r.mark("chart"); await r.scrollTo((await offsetOf(p, p.getByText("Income vs expenses"))) - 150, 1300);
+    await r.hold(1700);
+    r.mark("categories"); await r.scrollTo((await offsetOf(p, p.getByText("Spending by category"))) - 150, 1200);
+    await r.hold(1800);
+    await r.stop();
+  }
+
+  // 2 · Personal → Business, then Transactions and the orange + button.
+  if (want("switch")) {
+    await home(p, "Personal");
+    const r = new Recorder(p, "switch"); await r.start();
+    await r.hold(900);
+    await r.tap(vis(p.getByRole("button", { name: /Switch workspace/ })), "switcher");
+    await r.hold(1000);
+    await r.tap(p.getByRole("option", { name: /RULL Demo Enterprise/ }), "business");
+    await p.getByText("Profit").first().waitFor();
+    r.mark("business");
+    await r.hold(2000);
+    await r.tap(vis(p.getByRole("link", { name: "Activity" })), "activity");
+    await r.hold(1300);
+    await r.tap(vis(p.getByRole("button", { name: "Add transaction" })), "plus");
+    r.mark("sheet");
+    await r.hold(1600);
+    await r.stop();
+    await p.keyboard.press("Escape");
+  }
+
+  // 3 · Receipts: Take photo (test image stands in for the camera), save, create transaction.
+  if (want("receipt")) {
+    await home(p, "Personal");
+    const r = new Recorder(p, "receipt"); await r.start();
+    await r.hold(700);
+    await r.tap(vis(p.getByRole("link", { name: "Receipts" })), "receipts");
+    await p.getByRole("button", { name: "Take photo" }).first().waitFor();
+    await r.hold(1100);
+    const chooser = p.waitForEvent("filechooser");
+    await r.tap(p.getByRole("button", { name: "Take photo" }).first(), "take-photo");
+    await (await chooser).setFiles(RECEIPT);
+    r.mark("shutter");
+    const dlg = p.getByRole("dialog");
+    await dlg.getByLabel("Merchant").waitFor();
+    await r.hold(1300);
+    await r.type(dlg.getByLabel("Merchant"), "Sample Mart");
+    await r.type(dlg.getByLabel("Total (optional)"), "86.40");
+    await r.hold(400);
+    await r.tap(dlg.getByRole("button", { name: "Save details" }), "save");
+    r.mark("saved");
+    await r.hold(1200);
+    await r.tap(dlg.getByRole("button", { name: "Create transaction" }), "create");
+    await p.getByRole("dialog").getByLabel("Description").waitFor();
+    r.mark("form");
+    await r.hold(1800);
+    await r.stop();
+  }
+
+  // 4 · Tax: YA 2025 estimator.
+  if (want("tax")) {
+    await p.keyboard.press("Escape").catch(() => {});
+    await home(p, "Personal");
+    const r = new Recorder(p, "tax"); await r.start();
+    await r.hold(600);
+    await r.tap(vis(p.getByRole("button", { name: "More" })), "more");
+    await r.hold(800);
+    await r.tap(p.getByRole("dialog").getByRole("link", { name: "Tax" }), "tax");
+    await p.getByText("Estimated refund").first().waitFor();
+    r.mark("estimate");
+    await r.hold(1900);
+    r.mark("breakdown"); await r.scrollTo((await offsetOf(p, p.getByText("Chargeable income"))) - 300, 1200);
+    await r.hold(1400);
+    r.mark("reliefs"); await r.scrollTo((await offsetOf(p, p.getByText(/^Lifestyle$/i))) - 140, 1400);
+    await r.hold(1800);
+    await r.stop();
+  }
+
+  // 5 · Reports (business): profit & loss with comparison, cash flow, export options.
+  if (want("reports")) {
+    await home(p, "RULL Demo Enterprise");
+    await p.goto(BASE + "/reports?period=this_month");
+    await p.getByText("Net profit").first().waitFor().catch(() => {});
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(1200);
+    const r = new Recorder(p, "reports"); await r.start();
+    await r.hold(1100);
+    r.mark("pl"); await r.scrollTo((await offsetOf(p, p.getByRole("heading", { name: "Profit and loss" }))) - 120, 1200);
+    await r.hold(900);
+    r.mark("compare");
+    await r.scrollLeft("main .overflow-x-auto", 400, 1100);
+    await r.hold(900);
+    await r.scrollLeft("main .overflow-x-auto", 0, 700);
+    await r.scrollTo(0, 900);
+    await r.tap(p.getByRole("radio", { name: "Cash flow" }), "cashflow");
+    r.mark("cashflow");
+    await r.hold(1500);
+    await r.tap(p.getByRole("button", { name: "Export" }), "export");
+    r.mark("export");
+    await r.hold(1900);
+    await r.stop();
+  }
+  await browser.close();
+})();

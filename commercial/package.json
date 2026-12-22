@@ -1,0 +1,15 @@
+{
+  "name": "rull-commercial",
+  "private": true,
+  "description": "RULL Finance 60-second commercial: capture, 3D phone composition, audio and render. Separate from the app.",
+  "scripts": {
+    "demo:reset": "bash capture/demo-reset.sh",
+    "capture": "node capture/capture.cjs",
+    "audio": "python3 audio/make_audio.py",
+    "render": "node src/render.cjs",
+    "encode": "bash src/encode.sh"
+  },
+  "dependencies": {
+    "three": "^0.171.0"
+  }
+}

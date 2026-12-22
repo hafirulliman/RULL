@@ -252,20 +252,33 @@ for k in range(8):
     add(fft_filter(kick_punch(), hi=180), at, gain=0.55 * (0.6 + 0.4 * k / 7), bus=drums)
 add(riser(1.2), 3.8, gain=0.12, bus=drums)
 
-# --- chord plan: 4 s per chord in the story, 2 s (one bar) per chord from the drop.
-plan = [("Am", 5.0, 4.0), ("F", 9.0, 4.0), ("G", 13.0, 2.0)]
-t = 15.0
-names = ["Am", "F", "C", "G"]
-k = 0
-while t < 50.6:
-    plan.append((names[k % 4], t, min(2.0, 50.6 - t)))
-    t += 2.0
-    k += 1
-for name, start, d in plan:
-    freqs = [NOTE(n) for n in CHORDS[name]]
-    add(pad_chord(freqs, d + 0.8, bright=1.0 if start < 15 else 1.3), start, gain=0.5 if start < 15 else 0.32, bus=music)
+# --- chord plan. The story moves 4 s per chord; from the drop the song travels through
+# sections so it never restarts when a scene changes:
+#   A 15–25 groove (Am F C G) · B 25–34 new progression + bell motif · breakdown 34–40
+#   (receipt: drums out, plucks, build) · C 40–50.6 drop with a lead hook.
+CHORDS.update({"Em": [52, 55, 59, 64], "Dm": [50, 53, 57, 62]})
+ROOTS.update({"Em": 40, "Dm": 38})
+plan = [("Am", 5.0, 4.0, "S"), ("F", 9.0, 4.0, "S"), ("G", 13.0, 2.0, "S")]
 
-# --- 5–15 s: half-time groove (kick on 1 and 3, snap on 3, soft hats), arpeggio from the merge.
+
+def section(names, a, b, tag, step=2.0):
+    t, k = a, 0
+    while t < b - 1e-6:
+        plan.append((names[k % len(names)], t, min(step, b - t), tag))
+        t += step
+        k += 1
+
+
+section(["Am", "F", "C", "G"], 15, 25, "A")
+section(["F", "G", "Em", "Am", "Dm", "Em", "F", "G"], 25, 34, "B")
+section(["Am", "F"], 34, 40, "D", 3.0)
+section(["Am", "F", "C", "G"], 40, 50.6, "C")
+PAD = {"S": (0.5, 1.0), "A": (0.3, 1.3), "B": (0.3, 1.1), "D": (0.46, 0.7), "C": (0.32, 1.5)}
+for name, start, d, tag in plan:
+    g, br = PAD[tag]
+    add(pad_chord([NOTE(n) for n in CHORDS[name]], d + 0.8, bright=br), start, gain=g, bus=music)
+
+# --- 5–15 s: half-time groove (kick on 1 and 3, snap on 3, soft hats).
 t = 5.0
 while t < 14.0 - 1e-6:
     b = round((t - 1.0) / BEAT) % 4
@@ -276,18 +289,25 @@ while t < 14.0 - 1e-6:
     add(hat(), t + BEAT / 2, gain=0.1, pan=0.3, bus=drums)
     t += BEAT
 for i in range(16):  # snare roll building into the drop
-    at = 14.0 + i * (1.0 / 16)
-    add(snare(0.12), at, gain=0.12 + 0.3 * i / 15, pan=0.1, bus=drums)
+    add(snare(0.12), 14.0 + i / 16, gain=0.12 + 0.3 * i / 15, pan=0.1, bus=drums)
 add(riser(2.0), 13.0, gain=0.22, bus=drums)
 
+# --- arpeggios: a different figure per section.
+ARP = {  # (step, pattern over chord tones, gain)
+    "S": (BEAT / 2, [0, 2, 1, 3, 4, 3, 2, 1], 0.13),
+    "A": (BEAT / 4, [0, 2, 1, 3, 4, 3, 2, 1], 0.085),
+    "B": (BEAT / 2, [0, 1, 2, 4, 2, 1], 0.08),
+    "D": (BEAT / 2, [4, 2, 3, 1], 0.12),
+    "C": (BEAT / 4, [0, 4, 2, 4, 1, 4, 3, 4], 0.075),
+}
 arp_bus = (np.zeros(N), np.zeros(N))
-for name, start, d in plan:
+for name, start, d, tag in plan:
+    step, pat, g = ARP[tag]
     notes = CHORDS[name] + [CHORDS[name][1] + 12]
     tt, k = max(start, 9.5), 0
-    step = BEAT / 2 if start < 15 else BEAT / 4
     while tt < start + d - 1e-6 and tt < 50.6:
-        n = notes[[0, 2, 1, 3, 4, 3, 2, 1][k % 8]] + 12
-        add(pluck(NOTE(n), 0.3), tt, gain=0.13 if start < 15 else 0.09, pan=0.3 if k % 2 else -0.3, bus=arp_bus)
+        n = notes[pat[k % len(pat)]] + 12
+        add(pluck(NOTE(n), 0.3 if tag != "D" else 0.6), tt, gain=g, pan=0.3 if k % 2 else -0.3, bus=arp_bus)
         tt += step
         k += 1
 d3 = int(BEAT * 0.75 * SR)
@@ -299,42 +319,121 @@ for s_ in range(1, 4):  # dotted-8th ping-pong echo
 music[0][:] += arp_bus[0]
 music[1][:] += arp_bus[1]
 
-# --- 15–52.5 s: the full groove — four-on-the-floor, claps on 2 and 4, 16th hats,
-# off-beat bass, syncopated chord stabs; a fill into every scene change.
-FILLS = (20.0, 25.0, 30.0, 34.0, 40.0, 46.0)
+
+def tom(f0=140, d=0.3):
+    t = tvec(d)
+    return np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.6 * np.exp(-t * 20))) / SR) * np.exp(-t * 9)
+
+
+def beat_of(t):
+    return round((t - 1.0) / BEAT) % 4
+
+
+# --- drums by section.
+add(crash(2.2), 15.0, gain=0.2, bus=drums)
 t = 15.0
 while t < 50.5 - 1e-6:
-    b = round((t - 1.0) / BEAT) % 4
-    in_fill = any(f - 0.5 <= t < f for f in FILLS)
-    if not in_fill:
-        add(kick_punch(), t, gain=0.95, bus=drums); sidechain(t)
+    b = beat_of(t)
+    if 15 <= t < 25:  # A: four-on-the-floor, claps, 16th hats; open hats join at 20
+        if not (24.5 <= t < 25):
+            add(kick_punch(), t, gain=0.95, bus=drums); sidechain(t)
+            if b in (1, 3):
+                add(clap(), t, gain=0.7, bus=drums)
+        for q in range(4):
+            add(hat(0.05), t + q * BEAT / 4, gain=(0.24, 0.09, 0.16, 0.1)[q], pan=(-0.25, 0.3, -0.1, 0.35)[q], bus=drums)
+        if t >= 20:
+            add(open_hat(), t + BEAT / 2, gain=0.14, pan=0.2, bus=drums)
+    elif 25 <= t < 34:  # B: snare backbeat, 8th hats, an extra kick before each bar
+        add(kick_punch(), t, gain=0.9, bus=drums); sidechain(t, 0.5)
+        if b == 3:
+            add(kick_punch(), t + 0.75 * BEAT, gain=0.55, bus=drums)
         if b in (1, 3):
-            add(clap(), t, gain=0.7, bus=drums)
-    for q in range(4):  # 16th hats with accents
-        if in_fill and q % 2:
-            continue
-        acc = (0.24, 0.09, 0.16, 0.1)[q]
-        add(hat(0.05), t + q * BEAT / 4, gain=acc, pan=(-0.25, 0.3, -0.1, 0.35)[q], bus=drums)
-    if not in_fill:
-        add(open_hat(), t + BEAT / 2, gain=0.14, pan=0.2, bus=drums)
+            add(snare(), t, gain=0.42, bus=drums); add(clap(), t, gain=0.25, bus=drums)
+        for q in (0, 2):
+            add(hat(0.07), t + q * BEAT / 4, gain=0.17 if q else 0.1, pan=0.25, bus=drums)
+        add(fft_filter(rng.standard_normal(int(0.05 * SR)), lo=5000) * np.exp(-tvec(0.05) * 60), t + 0.75 * BEAT, gain=0.07, pan=-0.3, bus=drums)
+    elif 34 <= t < 40:  # breakdown: drums out; a muffled heartbeat from 37
+        if t >= 37 and b in (0, 2):
+            add(fft_filter(kick_punch(), hi=200), t, gain=0.6, bus=drums)
+    else:  # C: the drop, everything plus 16th hats and open hats
+        add(kick_punch(), t, gain=1.0, bus=drums); sidechain(t, 0.65)
+        if b in (1, 3):
+            add(clap(), t, gain=0.72, bus=drums); add(snare(0.18), t, gain=0.22, bus=drums)
+        for q in range(4):
+            add(hat(0.05), t + q * BEAT / 4, gain=(0.22, 0.1, 0.18, 0.12)[q], pan=(-0.25, 0.3, -0.1, 0.35)[q], bus=drums)
+        add(open_hat(), t + BEAT / 2, gain=0.16, pan=0.2, bus=drums)
     t += BEAT
-for f in FILLS:  # 16th snare fill, then a crash on the new scene
-    for i in range(8):
-        add(snare(0.1), f - 0.5 + i * BEAT / 8, gain=0.18 + 0.25 * i / 7, pan=-0.1 + 0.03 * i, bus=drums)
-    add(crash(), f, gain=0.14, pan=0.15, bus=drums)
-add(crash(2.2), 15.0, gain=0.2, bus=drums)
-for name, start, d in plan:
-    if start < 15:
+for i, f0 in enumerate((220, 190, 160, 130)):  # tom fill into section B
+    add(tom(f0), 24.5 + i * BEAT / 4, gain=0.5, pan=-0.3 + 0.2 * i, bus=drums)
+add(crash(2.0), 25.0, gain=0.16, bus=drums)
+for i in range(24):  # snare build out of the breakdown
+    at = 38.5 + 1.5 * (1 - (1 - i / 24) ** 1.7)
+    add(snare(0.1), at, gain=0.08 + 0.3 * i / 23, bus=drums)
+add(riser(2.6), 37.4, gain=0.24, bus=drums)
+add(crash(2.4), 40.0, gain=0.24, bus=drums)
+add(crash(1.8), 46.0, gain=0.15, pan=-0.2, bus=drums)
+
+# --- bass by section.
+for name, start, d, tag in plan:
+    if tag == "S":
         continue
     root = NOTE(ROOTS[name] - 12 if ROOTS[name] > 44 else ROOTS[name])
+    if tag == "D":
+        add(sub(root, d), start, gain=0.4, bus=music)
+        continue
     tt = start
     while tt < start + d - 1e-6:
-        add(bass_note(root, BEAT / 2 * 0.85), tt + BEAT / 2, gain=0.36, bus=music)  # off-beat
+        if tag == "A":
+            add(bass_note(root, BEAT / 2 * 0.85), tt + BEAT / 2, gain=0.36, bus=music)  # off-beat
+        elif tag == "B":
+            for h in (0, 1):  # rolling 8ths, octave jump on the "and"
+                add(bass_note(root * (2 if h else 1), BEAT / 2 * 0.8), tt + h * BEAT / 2, gain=0.3, bus=music)
+        else:
+            add(bass_note(root, BEAT / 2 * 0.85), tt + BEAT / 2, gain=0.38, bus=music)
+            add(bass_note(root * 2, BEAT / 4 * 0.8), tt + 0.75 * BEAT, gain=0.2, bus=music)
         tt += BEAT
-    freqs = [NOTE(n) for n in CHORDS[name]]
-    for off in (0.75, 1.75):  # stabs on the "and" of beats 2 and 4 (syncopated)
-        if start + off < 50.5:
-            add(stab(freqs), start + off, gain=0.38, pan=-0.15 if off < 1 else 0.15, bus=music)
+    if tag in ("A", "C") and (tag == "C" or start >= 20):  # stabs on the "and" of 2 and 4
+        freqs = [NOTE(n) for n in CHORDS[name]]
+        for off in (0.75, 1.75):
+            if start + off < min(start + d, 50.5):
+                add(stab(freqs), start + off, gain=0.36, pan=-0.15 if off < 1 else 0.15, bus=music)
+
+# --- melodies: a bell call in B, the lead hook in the drop (octave higher from 46 s).
+for name, start, d, tag in plan:
+    if tag != "B":
+        continue
+    top = CHORDS[name][-1] + 12
+    for dt, n in ((0.0, top), (0.75, top + 3 if name in ("Am", "Dm", "Em") else top + 4), (1.5, top - 5)):
+        if dt < d:
+            add(bell(NOTE(n), 1.4), start + dt, gain=0.08, pan=(-0.25, 0.25, 0)[int(dt / 0.75)], bus=music)
+
+
+def lead(freq, d):
+    t = tvec(d)
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t * 4, 0, 1)
+    ph = 2 * np.pi * np.cumsum(freq * vib) / SR
+    s = sum(np.sin(ph * k) / k * (0.7 ** k) for k in range(1, 8))
+    return s * env_adsr(d, a=0.01, r=0.12)
+
+
+HOOK = {  # eighth notes per bar (None = rest), MIDI
+    "Am": [76, None, 74, 76, 79, None, 76, 74],
+    "F": [72, None, 72, 74, 76, None, 74, 72],
+    "C": [72, 74, 76, None, 79, None, 81, 79],
+    "G": [74, None, 71, 74, 79, None, 76, None],
+}
+for name, start, d, tag in plan:
+    if tag != "C":
+        continue
+    up = 12 if start >= 46 else 0
+    for i, n in enumerate(HOOK[name]):
+        at = start + i * BEAT / 2
+        if n is None or at >= min(start + d, 50.4):
+            continue
+        ln = BEAT / 2 * 0.9
+        add(lead(NOTE(n), ln), at, gain=0.11, pan=-0.1, bus=music)
+        if up:
+            add(lead(NOTE(n + up), ln), at, gain=0.05, pan=0.2, bus=music)
 
 # --- 50.5–53 s: the phone's 360° turn — drums drop out, roll + riser into the logo.
 for i in range(24):
@@ -389,11 +488,67 @@ add(shimmer(2.2), 10.05, gain=0.2, bus=sfx)                               # offi
 for k in range(4):
     add(ui_click(), 10.95 + k * 0.32, gain=0.18, pan=-0.2 + k * 0.13, bus=sfx)
 add(whoosh(2.0, 120, 3500), 14.3, gain=0.4, bus=sfx)                      # phone enters
-for i, at in enumerate((20.0, 25.0, 30.0, 34.0, 40.0, 46.0)):  # whip turns
-    add(whoosh(0.7, 400, 7000), at - 0.35, gain=0.26, pan=(-0.3, 0.3)[i % 2], bus=sfx)
-for at in (16.4, 21.5, 26.6, 31.0):  # cards rising out of the screen
-    add(shimmer(1.0, 1568), at + 0.15, gain=0.08, bus=sfx)
-    add(whoosh(0.5, 900, 6000), at, gain=0.1, bus=sfx)
+def tick(f=3200, d=0.03):
+    t = tvec(d)
+    return np.sin(2 * np.pi * f * t) * np.exp(-t * 240)
+
+
+def zap_down(d=0.5, f0=1400, f1=90):  # pitch falls like a tape stop
+    t = tvec(d)
+    f = f1 + (f0 - f1) * np.exp(-t * 7)
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * fft_filter(rng.standard_normal(len(t)), lo=800, hi=4000)
+    return s * env_adsr(d, a=0.005, r=0.1) * np.exp(-t * 2)
+
+
+def flash_pop(d=0.5):
+    t = tvec(d)
+    n = fft_filter(rng.standard_normal(len(t)), lo=2500) * np.exp(-t * 30)
+    ping = np.sin(2 * np.pi * 2900 * t) * np.exp(-t * 14) * 0.4
+    return n + ping
+
+
+def stutter(d=0.3, n=6):  # chopped noise, glitch
+    out = np.zeros(int(d * SR))
+    seg_ = int(d * SR / n)
+    for k in range(n):
+        if k % 2 == 0:
+            out[k * seg_:(k + 1) * seg_] = fft_filter(rng.standard_normal(seg_), lo=600, hi=8000) * (0.5 + 0.5 * k / n)
+    return out
+
+
+def ding(f):
+    return bell(f, 1.2) + 0.5 * bell(f * 1.5, 1.2)
+
+
+# Scene joins: each one sounds different, like the move it goes with.
+add(whoosh(0.6, 600, 9000), 19.7, gain=0.26, pan=-0.3, bus=sfx)                   # 20 spin
+add(tick(2600), 20.0, gain=0.15, bus=sfx)
+add(whoosh(0.55, 5000, 180, rev=True), 24.7, gain=0.3, bus=sfx)                   # 25 push through the lens
+add(impact(1.2) * 0.6, 25.0, gain=0.32, bus=sfx)
+add(fft_filter(whoosh(0.35, 1500, 6000), lo=900), 29.72, gain=0.24, pan=-0.6, bus=sfx)   # 30 slide out…
+add(fft_filter(whoosh(0.35, 6000, 1500), lo=900), 30.0, gain=0.24, pan=0.6, bus=sfx)     # …and in
+add(crash(1.0)[::-1] * np.linspace(0, 1, int(1.0 * SR)) ** 2, 33.0, gain=0.3, bus=sfx)   # 34 reverse cymbal into the dive
+add(impact(1.6), 34.0, gain=0.3, bus=sfx)
+add(stutter(0.28), 39.72, gain=0.18, pan=0.2, bus=sfx)                              # 40 flash
+add(flash_pop(), 40.0, gain=0.34, bus=sfx)
+add(zap_down(0.55), 45.72, gain=0.2, pan=0.25, bus=sfx)                             # 46 spin back
+add(tick(1800), 46.0, gain=0.16, bus=sfx)
+
+# Moments inside scenes.
+add(shimmer(1.0, 1568), 16.55, gain=0.08, bus=sfx)                                 # balance card rises
+add(whoosh(0.5, 900, 6000), 16.4, gain=0.1, bus=sfx)
+for i in range(4):                                                                  # account-type chips
+    add(tick((1760, 1975, 2217, 2637)[i]), 21.0 + i * 0.25, gain=0.2, pan=-0.3 + 0.2 * i, bus=sfx)
+for k, f in enumerate((523.3, 784.0)):                                              # budget card: soft two-note bloop
+    add(pluck(f, 0.35), 26.6 + k * 0.12, gain=0.18, bus=sfx)
+add(ding(1046.5), 30.5, gain=0.12, pan=-0.2, bus=sfx)                               # Netflix due in 5 days
+add(ding(1318.5), 31.0, gain=0.12, pan=0.2, bus=sfx)                                # TNB due in 6 days
+ct = 40.8                                                                           # refund counting up
+while ct < 42.6:
+    add(tick(2400 + 900 * (ct - 40.8)), ct, gain=0.07, bus=sfx)
+    ct += 0.045 + 0.07 * ((ct - 40.8) / 1.8) ** 2
+add(bell(NOTE(88), 1.4), 42.6, gain=0.14, bus=sfx); add(bell(NOTE(93), 1.6), 42.68, gain=0.12, bus=sfx)
+add(tick(1400), 48.15, gain=0.2, bus=sfx); add(shimmer(0.9, 1975), 48.2, gain=0.06, bus=sfx)   # PERSONAL → BUSINESS
 add(whoosh(2.4, 150, 6000), 50.6, gain=0.34, bus=sfx)                     # 360° turn
 add(impact(3.0), 53.0, gain=0.5, bus=sfx)                                 # wordmark lands
 add(shimmer(2.4), 53.02, gain=0.22, bus=sfx)

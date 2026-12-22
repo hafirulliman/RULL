@@ -27,8 +27,8 @@
    "clip": "recurring",
    "a": 30.0,
    "b": 34.0,
-   "ca": 0.6,
-   "cb": 4.9
+   "ca": 0.3,
+   "cb": 5.3
   },
   {
    "clip": "receipt",

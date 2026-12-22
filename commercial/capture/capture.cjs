@@ -64,15 +64,15 @@ async function home(p, workspace) {
 
   // Personal pages: accounts, budgets, recurring bills. Each starts on its page
   // (the commercial joins scenes with a phone turn, so no navigation is shown).
-  const pageClip = async (name, route, waitText, scrollText, offset) => {
+  const pageClip = async (name, route, waitText, scrollText, offset, before = 1600, after = 1700) => {
     await p.goto(BASE + route);
     await p.getByText(waitText).first().waitFor();
     await p.evaluate(() => window.scrollTo(0, 0));
     await p.waitForTimeout(1500);
     const r = new Recorder(p, name); await r.start();
-    await r.hold(1600);
+    await r.hold(before);
     r.mark("scroll"); await r.scrollTo((await offsetOf(p, p.getByText(scrollText))) - offset, 1500);
-    await r.hold(1700);
+    await r.hold(after);
     await r.stop();
   };
   if (want("accounts")) await pageClip("accounts", "/accounts", "Total balance", /^Touch 'n Go eWallet$/, 520);
@@ -90,7 +90,7 @@ async function home(p, workspace) {
     await r.hold(3200);
     await r.stop();
   }
-  if (want("recurring")) await pageClip("recurring", "/recurring", "Netflix", /^Takaful protection$/, 560);
+  if (want("recurring")) await pageClip("recurring", "/recurring", "Netflix", /^Takaful protection$/, 560, 2800, 900);
 
   // 3 · Receipts: Take photo (test image stands in for the camera), save, create transaction.
   if (want("receipt")) {

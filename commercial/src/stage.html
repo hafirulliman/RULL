@@ -38,7 +38,10 @@
              box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 90px rgba(254,114,10,.35); backface-visibility: hidden; }
   .bignum { font-weight: 800; font-size: 128px; letter-spacing: -.01em; color: var(--orange); line-height: 1; font-variant-numeric: tabular-nums; }
   .pill { display: inline-flex; gap: 22px; align-items: center; padding: 16px 34px; border-radius: 999px; border: 2px solid #2a2a30; background: rgba(20,20,23,.8); font-weight: 700; font-size: 32px; letter-spacing: .18em; }
-  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #fff 0%, #ffe3c9 45%, #fe720a 120%); opacity: 0; }
+  .chips { display: flex; gap: 14px; justify-content: center; }
+  .chip { display: inline-block; padding: 12px 24px; border-radius: 999px; border: 2px solid rgba(254,114,10,.55); background: rgba(254,114,10,.1);
+          font-weight: 700; font-size: 26px; letter-spacing: .14em; color: #f3f3f5; }
   #vignette { position: absolute; inset: 0; background: radial-gradient(130% 90% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,.55) 100%); }
   #fade { position: absolute; inset: 0; background: #000; opacity: 0; }
 </style>
@@ -48,6 +51,7 @@
   <div id="glow"></div>
   <canvas id="gl" width="1080" height="1920"></canvas>
   <div id="vignette" class="layer"></div>
+  <div id="flash" class="layer"></div>
   <div id="ui" class="layer"></div>
   <div id="fade" class="layer"></div>
   <script type="module" src="./stage.js"></script>

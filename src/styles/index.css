@@ -140,6 +140,8 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+    /* No pinch or double-tap zoom (see lib/noZoom.ts); scrolling still works. */
+    touch-action: pan-x pan-y;
   }
   body {
     @apply bg-bg text-fg font-sans antialiased;

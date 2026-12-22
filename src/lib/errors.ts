@@ -12,6 +12,15 @@ export function friendlyError(error: unknown, fallback = "Something went wrong. 
   if (/rate limit|too many requests/i.test(msg) || e.status === 429)
     return "Too many attempts. Please wait a moment and try again.";
   if (/failed to fetch|network/i.test(msg)) return "Can't reach the server. Check your connection.";
+  // Setup mistakes on the hosting side: say exactly what to fix.
+  if (/invalid api key|no api key/i.test(msg))
+    return "RULL's Supabase key is wrong. In Vercel, set VITE_SUPABASE_PUBLISHABLE_KEY to the project's publishable key, then redeploy.";
+  if (/secret api key/i.test(msg))
+    return "A secret Supabase key was used. Put the publishable key in Vercel instead, redeploy, and rotate the secret key.";
+  if (/email logins are disabled|provider is not enabled|email_provider_disabled/i.test(msg) || e.code === "email_provider_disabled")
+    return "Email sign-in is turned off. In Supabase → Authentication → Sign In / Providers, turn the Email provider on.";
+  if (/invalid path specified/i.test(msg))
+    return "RULL's Supabase URL is wrong. In Vercel, VITE_SUPABASE_URL must be just https://<project>.supabase.co, then redeploy.";
   if (/weak password|password should/i.test(msg)) return msg;
   if (e.code === "42501") return "You don't have permission to do that.";
   // Our own validation triggers raise readable messages; raw CHECK failures don't.

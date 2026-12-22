@@ -27,6 +27,10 @@ describe("env", () => {
     const env = await loadEnv({ VITE_SUPABASE_URL: "https://abc.supabase.co", VITE_SUPABASE_PUBLISHABLE_KEY: fakeJwt("service_role") });
     expect(env.ok).toBe(false);
   });
+  it("keeps only the origin of a pasted API URL and trims spaces", async () => {
+    const env = await loadEnv({ VITE_SUPABASE_URL: " https://abc.supabase.co/rest/v1/ \n", VITE_SUPABASE_PUBLISHABLE_KEY: " sb_publishable_x\n" });
+    expect(env).toEqual({ ok: true, supabaseUrl: "https://abc.supabase.co", supabaseKey: "sb_publishable_x" });
+  });
   it("accepts a legacy anon JWT", async () => {
     const env = await loadEnv({ VITE_SUPABASE_URL: "https://abc.supabase.co", VITE_SUPABASE_PUBLISHABLE_KEY: fakeJwt("anon") });
     expect(env.ok).toBe(true);

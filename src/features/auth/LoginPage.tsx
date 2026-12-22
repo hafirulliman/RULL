@@ -36,7 +36,10 @@ export function LoginPage() {
       await signIn(parsed.data.email, parsed.data.password);
       navigate(from, { replace: true });
     } catch (err) {
-      setFormError(friendlyError(err, "Couldn't sign in. Please try again."));
+      // Unrecognised auth errors carry the server's reason, so setup problems
+      // can be diagnosed from the phone. (Auth messages hold no financial data.)
+      const reason = (err as { message?: string } | null)?.message?.slice(0, 160);
+      setFormError(friendlyError(err, reason ? `Couldn't sign in: ${reason}` : "Couldn't sign in. Please try again."));
     } finally {
       setSubmitting(false);
     }

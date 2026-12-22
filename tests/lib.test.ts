@@ -14,6 +14,12 @@ describe("friendlyError", () => {
     expect(friendlyError({ message: "Invalid login credentials" })).toBe("Incorrect email or password."));
   it("maps permission errors", () =>
     expect(friendlyError({ code: "42501", message: "permission denied for table x" })).toMatch(/permission/));
+  it("explains hosting setup mistakes", () => {
+    expect(friendlyError({ message: "Invalid API key", status: 401 })).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY/);
+    expect(friendlyError({ message: "Forbidden use of secret API key in browser" })).toMatch(/publishable key/);
+    expect(friendlyError({ message: "Email logins are disabled", code: "email_provider_disabled" })).toMatch(/Email provider/);
+    expect(friendlyError({ message: "Invalid path specified in request URL" })).toMatch(/VITE_SUPABASE_URL/);
+  });
   it("never leaks unknown raw messages", () =>
     expect(friendlyError({ message: "relation secret_table does not exist" })).toBe("Something went wrong. Please try again."));
 });

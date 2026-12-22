@@ -135,6 +135,51 @@ async function home(p, workspace) {
     await r.stop();
   }
 
+  // 3b · Receipt library: four demonstration receipts uploaded through the app's own Upload
+  // button, given their merchant/total/date and linked to the matching demo transactions
+  // (setup, not recorded); then the recording browses the library and opens one.
+  if (want("library")) {
+    const RS = require("./make-receipts.cjs");
+    const NAME = { fuel: "Stesen Minyak Contoh", dinner: "Restoran Contoh", home: "Kedai Rumah Contoh", breakfast: "Kedai Makan Contoh" };
+    await p.goto(BASE + "/receipts");
+    await p.getByRole("button", { name: "Upload" }).first().waitFor();
+    await p.getByText(/\d+ documents?|No receipts yet/).first().waitFor(); await p.waitForTimeout(800);
+    for (const rc of [...RS].reverse()) {
+      if (await p.getByText(NAME[rc.id]).count()) continue;
+      const ch = p.waitForEvent("filechooser");
+      await p.getByRole("button", { name: "Upload" }).first().click();
+      await (await ch).setFiles(path.join(__dirname, "receipts", rc.id + ".jpg"));
+      const dlg = p.getByRole("dialog");
+      await dlg.getByLabel("Merchant").waitFor();
+      await dlg.getByLabel("Merchant").fill(NAME[rc.id]);
+      await dlg.getByLabel("Total (optional)").fill(rc.total);
+      await dlg.getByLabel("Date").fill(rc.iso);
+      await dlg.getByRole("button", { name: "Save details" }).click();
+      await p.waitForTimeout(800);
+      await dlg.getByRole("button", { name: "Link existing" }).click();
+      await p.getByPlaceholder("Search description or notes").fill(rc.match);
+      await p.waitForTimeout(900);
+      await p.getByRole("dialog").last().getByRole("button").filter({ hasText: rc.amt }).first().click();
+      await p.waitForTimeout(1000);
+      for (let i = 0; i < 3 && (await p.getByRole("dialog").count()); i++) { await p.keyboard.press("Escape"); await p.waitForTimeout(400); }
+    }
+    // Warm the dialog once so its photo is already loaded when the recording opens it.
+    await p.reload(); await p.getByText(NAME.fuel).first().waitFor();
+    await p.getByText(NAME.fuel).first().click();
+    await p.getByRole("dialog").getByText("Petrol RON95").first().waitFor();
+    await p.waitForTimeout(1200); await p.keyboard.press("Escape"); await p.waitForTimeout(600);
+    await p.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); }); await p.waitForTimeout(1200);
+    const r = new Recorder(p, "library"); await r.start();
+    await r.hold(900);
+    r.mark("scroll"); await r.scrollTo((await offsetOf(p, p.getByRole("button", { name: "Not linked" }))) - 150, 1300);
+    await r.hold(1000);
+    await r.tap(p.getByText(NAME.fuel).first(), "open");
+    await p.getByRole("dialog").getByText("Petrol RON95").first().waitFor();
+    await r.hold(2600);
+    await r.stop();
+    await p.keyboard.press("Escape");
+  }
+
   // 4 · Tax: YA 2025 estimator.
   if (want("tax")) {
     await p.keyboard.press("Escape").catch(() => {});

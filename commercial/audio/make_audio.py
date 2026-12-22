@@ -523,12 +523,16 @@ def ding(f):
 # Scene joins: each one sounds different, like the move it goes with.
 add(whoosh(0.6, 600, 9000), 19.7, gain=0.26, pan=-0.3, bus=sfx)                   # 20 spin
 add(tick(2600), 20.0, gain=0.15, bus=sfx)
-add(whoosh(0.55, 5000, 180, rev=True), 24.7, gain=0.3, bus=sfx)                   # 25 push through the lens
-add(impact(1.2) * 0.6, 25.0, gain=0.32, bus=sfx)
+add(fft_filter(whoosh(0.8, 300, 2500), hi=3000), 24.6, gain=0.22, pan=0.15, bus=sfx)   # 25 soft glide
+add(pluck(1318.5, 0.5), 25.0, gain=0.07, bus=sfx)
 add(fft_filter(whoosh(0.35, 1500, 6000), lo=900), 29.72, gain=0.24, pan=-0.6, bus=sfx)   # 30 slide out…
 add(fft_filter(whoosh(0.35, 6000, 1500), lo=900), 30.0, gain=0.24, pan=0.6, bus=sfx)     # …and in
-add(crash(1.0)[::-1] * np.linspace(0, 1, int(1.0 * SR)) ** 2, 33.0, gain=0.3, bus=sfx)   # 34 reverse cymbal into the dive
-add(impact(1.6), 34.0, gain=0.3, bus=sfx)
+add(whoosh(0.6, 250, 6000), 33.7, gain=0.24, bus=sfx)                              # 34 phone rises out and back
+add(impact(1.2) * 0.45, 34.0, gain=0.26, bus=sfx)
+add(fft_filter(rng.standard_normal(int(0.9 * SR)), lo=1500, hi=7000) * env_adsr(0.9, a=0.2, r=0.4) * 0.5, 34.2, gain=0.12, pan=-0.2, bus=sfx)  # paper rustle
+for i in range(4):                                                                  # each receipt lands in the phone
+    add(whoosh(0.35, 800, 5000), 35.45 + i * 0.25, gain=0.09, pan=(-0.4, 0.4, -0.3, 0.3)[i], bus=sfx)
+    add(tick((1568, 1760, 1976, 2349)[i], 0.05), 35.9 + i * 0.25, gain=0.16, pan=(-0.2, 0.2, -0.1, 0.1)[i], bus=sfx)
 add(stutter(0.28), 39.72, gain=0.18, pan=0.2, bus=sfx)                              # 40 flash
 add(flash_pop(), 40.0, gain=0.34, bus=sfx)
 add(zap_down(0.55), 45.72, gain=0.2, pan=0.25, bus=sfx)                             # 46 spin back

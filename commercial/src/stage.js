@@ -101,7 +101,8 @@ async function drawScreen(t) {
   const cur = SEGMENTS[i];
   const layers = [{ s: cur, alpha: 1 }];
   const prev = SEGMENTS[i - 1];
-  if (prev && t < cur.a + XFADE) layers.unshift({ s: prev, alpha: 1 }), (layers[1].alpha = seg(t, cur.a - XFADE, cur.a + XFADE));
+  const xf = cur.a === 25 ? 0.12 : XFADE; // the accounts → budgets join is a soft glide with a crossfade
+  if (prev && t < cur.a + xf) layers.unshift({ s: prev, alpha: 1 }), (layers[1].alpha = seg(t, cur.a - xf, cur.a + xf));
   const imgs = await Promise.all(layers.map((l) => loadImg(frameFile(l.s.clip, clipTime(l.s, t)))));
   sctx.globalAlpha = 1;
   sctx.fillStyle = "#131315"; sctx.fillRect(0, 0, SW, SH);
@@ -246,12 +247,11 @@ const SHOTS = [
   [24.7, [6, -30, 5], [-0.08, -0.4, -0.02]],
   [25.3, [0, -34, 30], [0.2, -0.16, 0]],        // budgets: looking down at the bars, whole phone
   [29.7, [0, -30, 52], [0.16, 0.12, 0]],
-  [30.3, [24, -28, 0], [0.03, -0.42, 0.02]],    // bills: tracking shot, right to left
-  [33.7, [-20, -28, 18], [0.03, 0.32, -0.02]],
-  [34.3, [0, 0, 236], [0, 0, 0]],               // receipts: inside the screen
-  [36.3, [0, 0, 236], [0, 0, 0]],
-  [37.3, [0, -22, 10], [0.04, -0.24, 0]],       //   pull back out
-  [39.7, [0, -22, 18], [0.03, 0.1, 0]],
+  [30.3, [8, -28, 0], [0.03, -0.2, 0.01]],     // bills: gentle tracking shot, right to left
+  [33.7, [-8, -28, 16], [0.03, 0.16, -0.01]],
+  [34.3, [0, -40, -45], [0.04, -0.14, 0]],      // receipts: paper receipts gather into the phone
+  [36.4, [0, -36, -25], [0.03, 0.04, 0]],
+  [39.7, [0, -30, 8], [0.03, 0.16, 0]],
   [40.3, [0, -40, -75], [0.04, 0.3, 0]],        // tax: wide, under the big number
   [45.7, [0, -36, -50], [0.03, -0.16, 0]],
   [46.3, [0, -34, -12], [0.05, 0, 0]],          // business: straight on
@@ -259,7 +259,7 @@ const SHOTS = [
 ];
 const WH = 0.3; // half-length of a whip turn
 // A different join at every scene change: spin, push through the lens, slide, flip, flash.
-const WHIPS = [[20, "spin", 1], [25, "zoom", 1], [30, "slide", 1], [34, "flip", 1], [40, "flash", 1], [46, "spin", -1]];
+const WHIPS = [[20, "spin", 1], [25, "glide", 1], [30, "slide", 1], [34, "rise", 1], [40, "flash", 1], [46, "spin", -1]];
 const whipAt = (t) => WHIPS.find(([b]) => t > b - WH && t < b + WH);
 // Closing: one eased 360° turn. The phone turns 270° (edge-on), then the official
 // wordmark turns in through the last 90°, so the phone "becomes" the logo.
@@ -290,8 +290,45 @@ function posePhone(t) {
     if (w[1] === "spin") phone.rotation.y += k * Math.PI * 2 * w[2];
     if (w[1] === "flip") phone.rotation.x += k * Math.PI * 2 * w[2];
     if (w[1] === "zoom") { phone.position.z += 340 * Math.sin(Math.PI * u) ** 2; phone.rotation.z += 0.25 * Math.sin(Math.PI * u); }
+    if (w[1] === "glide") { phone.position.y -= 22 * Math.sin(Math.PI * u); phone.rotation.y += 0.35 * Math.sin(Math.PI * u) * w[2]; }
+    if (w[1] === "rise") phone.position.y += (u < 0.5 ? 520 * (2 * u) ** 2 : -520 * (1 - (2 * u - 1)) ** 2) * w[2];
     if (w[1] === "slide") phone.position.x += (u < 0.5 ? -700 * (2 * u) ** 2 : 700 * (1 - (2 * u - 1)) ** 2) * w[2];
   }
+}
+
+// Receipts scene: four demonstration paper receipts float around the phone, then fly
+// into its screen one by one while the app's receipt library scrolls into view.
+const PAPERS = [
+  { id: "fuel", p: [-32, 18, 85], r: [0.1, 0.45, 0.2] },
+  { id: "dinner", p: [32, 10, 110], r: [-0.08, -0.5, -0.16] },
+  { id: "home", p: [-30, -44, 100], r: [0.12, 0.38, -0.12] },
+  { id: "breakfast", p: [31, -58, 90], r: [-0.1, -0.32, 0.22] },
+];
+const paperGroup = new THREE.Group(); scene.add(paperGroup);
+async function loadPapers() {
+  const loader = new THREE.TextureLoader();
+  for (const pp of PAPERS) {
+    const tex = await loader.loadAsync(`../assets/receipt-${pp.id}.png`);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const w = 27, h = (w * tex.image.height) / tex.image.width;
+    pp.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, side: THREE.DoubleSide }));
+    paperGroup.add(pp.mesh);
+  }
+}
+const _target = new THREE.Vector3();
+function updatePapers(t) {
+  paperGroup.visible = t > 34.0 && t < 36.8;
+  if (!paperGroup.visible) return;
+  PAPERS.forEach((pp, i) => {
+    const m = pp.mesh, appear = seg(t, 34.15 + i * 0.12, 34.75 + i * 0.12);
+    const fly = seg(t, 35.25 + i * 0.25, 35.95 + i * 0.25);
+    const dx = Math.sin(t * 1.1 + i * 1.7) * 4, dy = Math.cos(t * 0.9 + i) * 4;
+    _target.set(0, 18 - i * 10, DEPTH / 2 + 1); phone.localToWorld(_target);
+    m.position.set(lerp(pp.p[0] + dx, _target.x, fly), lerp(pp.p[1] + dy + (1 - appear) * -40, _target.y, fly), lerp(pp.p[2], _target.z, fly));
+    m.rotation.set(lerp(pp.r[0] + Math.sin(t + i) * 0.08, phone.rotation.x, fly), lerp(pp.r[1], phone.rotation.y, fly), lerp(pp.r[2] + Math.cos(t * 0.8 + i) * 0.06, phone.rotation.z, fly));
+    m.scale.setScalar(lerp(0.6, 1, appear) * lerp(1, 0.32, fly));
+    m.material.opacity = Math.min(appear, 1 - seg(t, 35.75 + i * 0.25, 35.95 + i * 0.25));
+  });
 }
 
 // Cards that rise out of the screen: a crop of a real recorded frame, lifted towards
@@ -383,7 +420,7 @@ function buildUI() {
   N.chips = el(["BANK", "SAVINGS", "CASH", "E-WALLET"].map((x) => `<span class="chip">${x}</span>`).join(""), "chips", 400);
   N.k3 = el("Budgets", "kicker", 168); N.h3 = el("KNOW BEFORE YOU<br>OVERSPEND.", "head", 230);
   N.k4 = el("Bills &amp; reminders", "kicker", 168); N.h4 = el('NEVER MISS<br><span class="o">A BILL.</span>', "head", 230);
-  N.k5 = el("Receipts", "kicker", 168); N.h5 = el('CAPTURE. SAVE.<br><span class="o">ORGANISE.</span>', "head", 230);
+  N.k5 = el("Receipts", "kicker", 168); N.h5 = el('NO MORE<br><span class="o">LOST RECEIPTS.</span>', "head", 230);
   N.k6 = el("Malaysian tax · YA 2025", "kicker", 168); N.h6 = el("BE READY FOR<br>TAX SEASON.", "head", 230);
   N.big = el("", "bignum", 400); N.bigL = el("Estimated refund", "kicker", 540, "font-size:26px");
   N.k7 = el("Business", "kicker", 168); N.h7 = el('GOT A BUSINESS TOO?<br><span class="o">ONE TAP.</span>', "head", 230);
@@ -498,7 +535,7 @@ function updateUI(t) {
   N.chips.style.opacity = t > 20.9 && t < 24.9 ? "1" : "0";
   textAt(N.k3, t, 25.2, 29.85); textAt(N.h3, t, 25.3, 29.9);
   textAt(N.k4, t, 30.2, 33.85); textAt(N.h4, t, 30.3, 33.9);
-  textAt(N.k5, t, 36.6, 39.85); textAt(N.h5, t, 36.7, 39.9);   // after the dive out of the screen
+  textAt(N.k5, t, 34.2, 39.85); textAt(N.h5, t, 34.3, 39.9);
   textAt(N.k6, t, 40.2, 45.85); textAt(N.h6, t, 40.3, 45.9);
   textAt(N.big, t, 40.6, 45.9, 20); textAt(N.bigL, t, 40.8, 45.85, 14);
   const refund = 2585.67 * seg(t, 40.8, 42.6); // the app's own estimate for the demo data
@@ -528,7 +565,7 @@ function updateUI(t) {
 
   // Glow follows the hero: logo (scene 2/8) or phone.
   const glowLogo = inOut(t, 9.6, 14.6, 1.0, 0.6) * 0.75 + inOut(t, 52.0, 61, 1.0, 0.5) * 0.85;
-  const glowPhone = inOut(t, 15.0, 52.2, 1.2, 0.8) * (1 - 0.6 * inOut(t, 34.0, 36.9, 0.3, 0.6));
+  const glowPhone = inOut(t, 15.0, 52.2, 1.2, 0.8);
   document.getElementById("glow").style.opacity = Math.max(glowLogo, glowPhone).toFixed(3);
   document.getElementById("glow").style.top = `${t < 15 ? 860 : lerp(1130, 935, seg(t, SPIN.a, SPIN.b))}px`;
   // Fade in from black at the start, out at the very end.
@@ -544,6 +581,7 @@ window.stageReady = (ready = (async () => {
   await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
   measure();
   await loadClips();
+  await loadPapers();
   return true;
 })());
 
@@ -552,8 +590,9 @@ window.renderFrame = async (f) => {
   const t = f / FPS;
   posePhone(t);
   if (phone.visible) { await drawScreen(t); await updatePop(t); }
+  updatePapers(t);
   // Motion blur stand-in during whip turns.
-  const w = whipAt(t), blur = w && w[1] !== "flash" ? Math.sin(Math.PI * seg(t, w[0] - WH, w[0] + WH)) * 7 : 0;
+  const w = whipAt(t), blur = w && !["flash", "glide"].includes(w[1]) ? Math.sin(Math.PI * seg(t, w[0] - WH, w[0] + WH)) * 7 : 0;
   const fl = w && w[1] === "flash" ? Math.max(0, 1 - Math.abs(t - w[0]) / 0.28) ** 2 : 0;
   document.getElementById("flash").style.opacity = (fl * 0.92).toFixed(3);
   canvas.style.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : "none";

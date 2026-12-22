@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { CURRENCY_SYMBOL } from "@/lib/money";
 
@@ -21,6 +21,12 @@ export function AmountInput({
   autoFocus?: boolean;
 }) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Focus without scrolling: inside a sheet that is still sliding up, a plain focus
+  // makes the browser scroll the sheet and its title jumps out of view.
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className={cn("block font-medium", size === "lg" ? "text-xs uppercase tracking-wide text-muted" : "text-sm")}>
@@ -38,7 +44,8 @@ export function AmountInput({
           id={id}
           inputMode={allowNegative ? "text" : "decimal"}
           autoComplete="off"
-          autoFocus={autoFocus}
+          ref={inputRef}
+          data-autofocus={autoFocus ? "" : undefined}
           placeholder="0.00"
           value={value}
           onChange={(e) => onChange(e.target.value.replace(/[^\d.,-]/g, ""))}

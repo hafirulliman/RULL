@@ -64,6 +64,15 @@ async function home(p, workspace) {
 
   // 3 · Receipts: Take photo (test image stands in for the camera), save, create transaction.
   if (want("receipt")) {
+    // Load the Receipts page and the transaction form once first, so the recording
+    // never shows them half-loaded on first open.
+    await home(p, "Personal");
+    await vis(p.getByRole("link", { name: "Receipts" })).click();
+    await p.getByRole("button", { name: "Take photo" }).first().waitFor();
+    await vis(p.getByRole("button", { name: "Add transaction" })).click();
+    await p.getByRole("dialog").getByLabel("Description").waitFor();
+    await p.keyboard.press("Escape");
+    await p.waitForTimeout(600);
     await home(p, "Personal");
     const r = new Recorder(p, "receipt"); await r.start();
     await r.hold(700);
@@ -79,7 +88,13 @@ async function home(p, workspace) {
     await r.hold(1300);
     await r.type(dlg.getByLabel("Merchant"), "Sample Mart");
     await r.type(dlg.getByLabel("Total (optional)"), "86.40");
-    await r.hold(400);
+    // Ease the sheet down to the Save button (a plain tap would jump-scroll to it).
+    const saveTop = await dlg.evaluate((d) => {
+      const b = [...d.querySelectorAll("button")].find((x) => x.textContent.trim() === "Save details");
+      return d.scrollTop + b.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom + 48;
+    });
+    await r.scrollTo(Math.max(0, saveTop), 900, '[role="dialog"]');
+    await r.hold(150);
     await r.tap(dlg.getByRole("button", { name: "Save details" }), "save");
     r.mark("saved");
     await r.hold(1200);

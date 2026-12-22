@@ -39,6 +39,9 @@ async function loadClips() {
   SEGMENTS = (await (await fetch("./timeline.json")).json()).segments;
   for (const s of SEGMENTS) {
     const meta = await (await fetch(`../build/footage/${s.clip}/meta.json`)).json();
+    // "skip": frames cut from the footage (e.g. the 2-frame flash while a workspace swaps).
+    const cut = s.skip ?? [];
+    meta.frames = meta.frames.filter((f) => !cut.some(([a, b]) => f.t >= a && f.t <= b));
     clips[s.clip] = meta;
   }
 }
@@ -144,7 +147,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
 
 const camera = new THREE.PerspectiveCamera(28, 1080 / 1920, 10, 3000);
-camera.position.set(0, 0, 425);
+camera.position.set(0, 0, 462); // 8 % further than v1: the phone sits clear of the headlines
 camera.lookAt(0, 0, 0);
 
 const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-180, 260, 320); scene.add(key);
@@ -233,13 +236,24 @@ const KEYS = [
   { t: 39.6, p: [0, -20, 18], r: [0.03, 0.22, 0] },
   { t: 45.6, p: [0, -20, 18], r: [0.03, 0.1, 0] },
   { t: 46.6, p: [0, -20, 12], r: [0.06, -0.24, 0.01] },
-  { t: 52.2, p: [0, -20, 12], r: [0.04, -0.13, 0] },
-  { t: 53.5, p: [0, 60, -520], r: [0.3, 1.7, -0.12] },
+  { t: 52.6, p: [0, -20, 12], r: [0.04, -0.13, 0] },
 ];
+// Closing: one eased 360° turn. The phone turns 270° (edge-on), then the official
+// wordmark turns in through the last 90°, so the phone "becomes" the logo.
+const SPIN = { a: 52.6, b: 55.0, p: [0, 3, -140] };
+const spinK = (t) => seg(t, SPIN.a, SPIN.b);
+// Then the wordmark flips 180° into the favicon (swap at 90°, edge-on).
+const FLIP = { a: 56.2, b: 57.0 };
 function posePhone(t) {
-  const visible = t >= KEYS[0].t && t <= KEYS.at(-1).t;
+  const visible = t >= KEYS[0].t && spinK(t) < 0.75;
   phone.visible = visible;
   if (!visible) return;
+  if (t > SPIN.a) {
+    const A = KEYS.at(-1), m = seg(t, SPIN.a, SPIN.a + 1.4), turn = spinK(t) * Math.PI * 2;
+    phone.position.set(0, lerp(A.p[1], SPIN.p[1], m), lerp(A.p[2], SPIN.p[2], m));
+    phone.rotation.set(lerp(A.r[0], 0, m), lerp(A.r[1], 0, m) + turn, lerp(A.r[2], 0, m));
+    return;
+  }
   let i = 0; while (i < KEYS.length - 2 && t > KEYS[i + 1].t) i++;
   const A = KEYS[i], B = KEYS[i + 1], k = seg(t, A.t, B.t);
   const float = Math.sin(t * 0.9) * 1.6, sway = Math.sin(t * 0.6) * 0.012;
@@ -278,11 +292,11 @@ function buildUI() {
   N.n2 = nameLine("NURUL ATIQAH", 960, [2, 3, 4]);
   N.target = nameLine("RULL", 870, [0, 1, 2, 3], true);
   N.wordmark = document.createElement("img"); N.wordmark.id = "wordmark"; N.wordmark.src = "../assets/rull-wordmark-dark.png"; ui.appendChild(N.wordmark);
+  N.rulLine = el("", "rulline", 1000);
   N.rul = ["REVENUE", "UTILITY", "LIQUIDITY", "LEGACY"].map((w, i) => {
-    const d = document.createElement("div"); d.className = "rul"; d.style.top = `${1120 + i * 84}px`;
-    d.innerHTML = `<b>${w[0]}</b><span>${w}</span>`; ui.appendChild(d); return d;
+    const d = document.createElement("span"); d.className = "rw";
+    d.innerHTML = `${i ? '<i>·</i>' : ""}<b>${w[0]}</b>${w.slice(1)}`; N.rulLine.appendChild(d); return d;
   });
-  N.sorted = el('YOUR MONEY. YOUR BUSINESS. YOUR TAX. <span class="o">SORTED.</span>', "sub", 1490, "font-weight:700;font-size:36px;color:#fff;letter-spacing:.06em");
 
   // App scenes
   N.h3 = el("EVERYTHING AT<br>A GLANCE.", "head", 230); N.k3 = el("Dashboard", "kicker", 168);
@@ -294,17 +308,12 @@ function buildUI() {
   N.h6b = el('BUILT FOR MALAYSIAN<br><span class="o">FINANCES.</span>', "head", 230);
   N.h7 = el("YOUR NUMBERS.<br>CLEARLY PRESENTED.", "head", 230); N.k7 = el("Reports", "kicker", 168);
   N.s7 = el("Profit &amp; loss · Comparison · Cash flow · PDF / Excel / CSV", "note", 418, "font-size:28px;color:#a4a4ad");
-  N.notes = [
-    [15.2, 52.6, "Real RULL app · sample demo data"],
-    [30.6, 38.8, "Photo step uses a sample receipt image (simulated camera)"],
-    [39.2, 45.8, "Estimate only · not an official LHDN assessment"],
-  ].map(([a, b, txt]) => ({ a, b, n: el(txt, "note", 1846) }));
 
-  // Scene 8 · closing
-  N.endMark = document.createElement("img"); N.endMark.src = "../assets/rull-wordmark-dark.png"; N.endMark.id = "wordmark"; N.endMark.style.top = "720px"; ui.appendChild(N.endMark);
-  N.endWords = el('REVENUE <span class="o">·</span> UTILITY <span class="o">·</span> LIQUIDITY <span class="o">·</span> LEGACY', "sub", 1010, "font-weight:700;font-size:34px;letter-spacing:.2em;color:#e8e8ec");
-  N.endHead = el("TAKE CONTROL.<br>MOVE FORWARD.", "head", 1130, "font-size:72px");
-  N.endName = el('RULL <span class="o">FINANCE.</span>', "kicker", 1370, "font-size:34px;letter-spacing:.5em;color:#fff;font-weight:700");
+  // Scene 8 · closing, everything on the vertical centre line (y ≈ 935)
+  N.endWrap = document.createElement("div"); N.endWrap.className = "flipwrap"; ui.appendChild(N.endWrap);
+  N.endMark = document.createElement("img"); N.endMark.src = "../assets/rull-wordmark-dark.png"; N.endMark.className = "endmark"; N.endWrap.appendChild(N.endMark);
+  N.favicon = document.createElement("img"); N.favicon.src = "../assets/pwa-512.png"; N.favicon.className = "favicon"; N.endWrap.appendChild(N.favicon);
+  N.endName = el('RULL <span class="o">FINANCE.</span>', "kicker", 1150, "font-size:34px;letter-spacing:.5em;color:#fff;font-weight:700;padding-left:.5em");
 }
 
 function nameLine(text, top, keep, big = false) {
@@ -391,9 +400,9 @@ function updateUI(t) {
   N.wordmark.style.transform = `scale(${lerp(0.96, 1, wmIn).toFixed(4)})`;
   N.rul.forEach((d, i) => {
     const a = 10.95 + i * 0.32, kin = seg(t, a, a + 0.65), kout = seg(t, 13.95, 14.5);
+    d.style.display = "inline-block";
     show(d, Math.min(kin, 1 - kout), (1 - kin) * 26 - kout * 20, 1, (1 - kin) * 6);
   });
-  textAt(N.sorted, t, 12.55, 14.55, 22);
 
   // ---------- 15–53 s: app scenes
   textAt(N.k3, t, 15.9, 22.7); textAt(N.h3, t, 16.0, 22.8);
@@ -406,28 +415,22 @@ function updateUI(t) {
   textAt(N.k5, t, 30.3, 38.7); textAt(N.h5a, t, 30.4, 34.7); textAt(N.h5b, t, 34.9, 38.8);
   textAt(N.k6, t, 39.3, 45.7); textAt(N.h6a, t, 39.4, 42.8); textAt(N.h6b, t, 43.0, 45.8);
   textAt(N.k7, t, 46.3, 52.4); textAt(N.h7, t, 46.4, 52.5); textAt(N.s7, t, 46.9, 52.3, 18);
-  // Footnotes: the general one steps aside while a scene-specific note shows.
-  const special = N.notes.slice(1).some((x) => t > x.a - 0.3 && t < x.b + 0.3);
-  N.notes.forEach((x, i) => {
-    if (i === 0) { const o = inOut(t, x.a, x.b, 0.6, 0.5) * (1 - (special ? 1 : 0)); show(x.n, o, 0); }
-    else textAt(x.n, t, x.a, x.b, 10);
-  });
 
-  // ---------- 53–60 s: closing
-  const eIn = seg(t, 53.7, 54.7);
-  N.endMark.style.visibility = t > 53.6 ? "visible" : "hidden";
-  N.endMark.style.opacity = eIn.toFixed(3);
-  N.endMark.style.transform = `scale(${lerp(0.92, 1, eIn).toFixed(4)})`;
-  N.endMark.style.clipPath = `inset(0 ${(lerp(70, 0, seg(t, 54.0, 55.0))).toFixed(2)}% 0 0)`;
-  textAt(N.endWords, t, 55.1, 61, 20);
-  textAt(N.endHead, t, 56.0, 61, 28);
-  textAt(N.endName, t, 57.0, 61, 18);
+  // ---------- 52.6–60 s: phone → wordmark (360° turn) → favicon (flip)
+  const k = spinK(t), deg = k * 360 - 360; // wordmark angle: −90° → 0° over the last quarter turn
+  const f = seg(t, FLIP.a, FLIP.b), fdeg = f * 180;
+  const wmOn = k >= 0.75 && f < 0.5, favOn = f >= 0.5;
+  N.endMark.style.visibility = wmOn ? "visible" : "hidden";
+  N.endMark.style.transform = `rotateY(${(f > 0 ? fdeg : deg).toFixed(3)}deg) scale(${lerp(0.88, 1, clamp01((k - 0.75) / 0.25)).toFixed(4)})`;
+  N.favicon.style.visibility = favOn ? "visible" : "hidden";
+  N.favicon.style.transform = `rotateY(${(fdeg - 180).toFixed(3)}deg)`;
+  textAt(N.endName, t, 57.3, 61, 18);
 
   // Glow follows the hero: logo (scene 2/8) or phone.
-  const glowLogo = inOut(t, 9.6, 14.6, 1.0, 0.6) * 0.75 + inOut(t, 53.8, 61, 1.2, 0.5) * 0.85;
-  const glowPhone = inOut(t, 15.0, 53.0, 1.2, 0.9);
+  const glowLogo = inOut(t, 9.6, 14.6, 1.0, 0.6) * 0.75 + inOut(t, 54.0, 61, 1.0, 0.5) * 0.85;
+  const glowPhone = inOut(t, 15.0, 54.2, 1.2, 0.8);
   document.getElementById("glow").style.opacity = Math.max(glowLogo, glowPhone).toFixed(3);
-  document.getElementById("glow").style.top = `${t < 15 || t > 53 ? 860 : 1130}px`;
+  document.getElementById("glow").style.top = `${t < 15 ? 860 : lerp(1130, 935, seg(t, SPIN.a, SPIN.b))}px`;
   // Fade in from black at the start, out at the very end.
   document.getElementById("fade").style.opacity = Math.max(1 - seg(t, 0, 0.5), seg(t, 59.55, 60.0)).toFixed(3);
 }

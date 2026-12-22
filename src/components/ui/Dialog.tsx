@@ -39,10 +39,13 @@ export function Dialog({
     document.body.style.overflow = "hidden";
 
     const focusFirst = () => {
-      const el = panelRef.current?.querySelector<HTMLElement>(
-        "[autofocus], input, select, textarea, button:not([data-dialog-close])",
-      );
-      (el ?? panelRef.current)?.focus();
+      const panel = panelRef.current;
+      const el =
+        panel?.querySelector<HTMLElement>("[data-autofocus], [autofocus]") ??
+        panel?.querySelector<HTMLElement>("input, select, textarea, button:not([data-dialog-close])");
+      // preventScroll: the sheet is still animating in; scrolling it to the field
+      // would make the content (and the title) jump.
+      (el ?? panel)?.focus({ preventScroll: true });
     };
     const t = window.setTimeout(focusFirst, 30);
 

@@ -2,7 +2,7 @@
 """RULL commercial soundtrack: an original score synthesised from scratch (no samples,
 no third-party music), plus sound effects placed on the video's timeline.
 
-Minimal premium electronic, 96 BPM, A minor → C major. Taps, the camera shutter and
+Driving electronic / house, 120 BPM, A minor → C major (every scene change is on a beat). Taps, the camera shutter and
 transitions are synced to the recorded app events (build/footage/*/meta.json) mapped
 through src/timeline.json. Output: build/audio/rull_soundtrack.wav (48 kHz, 16-bit stereo).
 """
@@ -186,96 +186,179 @@ def shimmer(d=1.6, base=1318.5):
 
 
 # ------------------------------------------------------------- the timeline
+# 120 BPM: one beat = 0.5 s, so every scene change (15, 23, 30, 39, 46 s) is on a beat.
+# Bars (4 beats = 2 s) start on odd seconds: 1, 3, 5 … 15 (the drop), … 55, 57.
 NOTE = lambda n: 440.0 * 2 ** ((n - 69) / 12)  # MIDI → Hz
+BEAT = 0.5
 CHORDS = {
-    "Am": [57, 60, 64, 69], "F": [53, 57, 60, 65], "C": [48, 55, 60, 64], "G": [55, 59, 62, 67], "Cadd9": [48, 55, 62, 64, 67],
+    "Am": [57, 60, 64, 69], "F": [53, 57, 60, 65], "C": [52, 55, 60, 64], "G": [55, 59, 62, 67], "Cadd9": [48, 55, 62, 64, 67],
 }
-ROOTS = {"Am": 45, "F": 41, "C": 36, "G": 43, "Cadd9": 36}
-BEAT = 60 / 96
+ROOTS = {"Am": 45, "F": 41, "C": 48, "G": 43, "Cadd9": 36}
+
+
+def kick_punch(d=0.42):
+    t = tvec(d)
+    f = 48 + 110 * np.exp(-t * 32)
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 6.5)
+    s = np.tanh(s * 2.2) / np.tanh(2.2)
+    click = fft_filter(rng.standard_normal(len(t)), lo=2500) * np.exp(-t * 400) * 0.35
+    return s + click
+
+
+def snare(d=0.22):
+    t = tvec(d)
+    body = np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30) * 0.6
+    n = fft_filter(rng.standard_normal(len(t)), lo=1200, hi=9000) * np.exp(-t * 20)
+    return body + n
+
+
+def open_hat(d=0.22):
+    return fft_filter(rng.standard_normal(int(d * SR)), lo=7500) * np.exp(-tvec(d) * 16)
+
+
+def crash(d=1.8):
+    return fft_filter(rng.standard_normal(int(d * SR)), lo=5000) * np.exp(-tvec(d) * 2.6)
+
+
+def bass_note(freq, d):
+    t = tvec(d)
+    s = np.sin(2 * np.pi * freq * t) + 0.45 * np.sin(2 * np.pi * freq * 2 * t + 0.4) + 0.2 * np.sin(2 * np.pi * freq * 3 * t)
+    return np.tanh(s * 1.6) * env_adsr(d, a=0.004, r=0.05)
+
+
+def stab(freqs, d=0.32):
+    t = tvec(d)
+    out = sum(osc_saw(f, d, harmonics=9, detune=dt) for f in freqs for dt in (-0.004, 0.004))
+    return out / (2 * len(freqs)) * np.exp(-t * 7) * env_adsr(d, a=0.003, r=0.06)
+
 
 music = (np.zeros(N), np.zeros(N))
+drums = (np.zeros(N), np.zeros(N))
 
-# 0–5 s: a low A drone with air.
-drone = (np.sin(2 * np.pi * 55 * tvec(5.6)) + 0.4 * np.sin(2 * np.pi * 110 * tvec(5.6))) * env_adsr(5.6, a=0.6, r=1.2) * 0.2
+
+def sidechain(at, depth=0.6, rel=0.18):
+    i = int(at * SR)
+    n = int(0.36 * SR)
+    g = 1 - depth * np.exp(-np.arange(n) / (rel * SR))
+    j = min(N, i + n)
+    duck[i:j] = np.minimum(duck[i:j], g[: j - i])
+
+
+# --- 0–5 s: low drone, muffled heartbeat kick from bar 1, riser into the story.
+drone = (np.sin(2 * np.pi * 55 * tvec(5.6)) + 0.4 * np.sin(2 * np.pi * 110 * tvec(5.6))) * env_adsr(5.6, a=0.6, r=1.0) * 0.2
 add(drone, 0.0, bus=music)
-add(fft_filter(rng.standard_normal(int(5.2 * SR)), lo=2000, hi=9000) * np.linspace(0, 1, int(5.2 * SR)) ** 2 * 0.05, 0.0, bus=music)
+for k in range(8):
+    at = 1.0 + k * BEAT
+    add(fft_filter(kick_punch(), hi=180), at, gain=0.55 * (0.6 + 0.4 * k / 7), bus=drums)
+add(riser(1.2), 3.8, gain=0.12, bus=drums)
 
-# Chords: Am F (story) → Am F C G ×2 (app) → Cadd9 (close).
-plan = [("Am", 5.0, 5.0), ("F", 10.0, 5.0)]
+# --- chord plan: 4 s per chord in the story, 2 s (one bar) per chord from the drop.
+plan = [("Am", 5.0, 4.0), ("F", 9.0, 4.0), ("G", 13.0, 2.0)]
 t = 15.0
-for name in ["Am", "F", "C", "G", "Am", "F", "C", "G"]:
-    plan.append((name, t, 5.0))
-    t += 5.0
-plan[-1] = ("G", 50.0, 3.75)
-plan.append(("Cadd9", 53.7, 6.3))
+names = ["Am", "F", "C", "G"]
+k = 0
+while t < 52.5:
+    plan.append((names[k % 4], t, min(2.0, 52.5 - t)))
+    t += 2.0
+    k += 1
 for name, start, d in plan:
-    freqs = [NOTE(n + 12) for n in CHORDS[name]]
-    add(pad_chord(freqs, d + 1.2, bright=1.4 if start >= 15 else 0.9), start, gain=(0.8 if start < 15 else 0.55) if start < 53 else 0.9, bus=music)
+    freqs = [NOTE(n) for n in CHORDS[name]]
+    add(pad_chord(freqs, d + 0.8, bright=1.0 if start < 15 else 1.3), start, gain=0.5 if start < 15 else 0.32, bus=music)
 
-# Arpeggio plucks (8ths) from the logo merge, with a ping-pong echo.
+# --- 5–15 s: half-time groove (kick on 1 and 3, snap on 3, soft hats), arpeggio from the merge.
+t = 5.0
+while t < 14.0 - 1e-6:
+    b = round((t - 1.0) / BEAT) % 4
+    if b in (0, 2):
+        add(kick_punch(), t, gain=0.7, bus=drums); sidechain(t, 0.45)
+    if b == 2:
+        add(clap(), t, gain=0.3, bus=drums)
+    add(hat(), t + BEAT / 2, gain=0.1, pan=0.3, bus=drums)
+    t += BEAT
+for i in range(16):  # snare roll building into the drop
+    at = 14.0 + i * (1.0 / 16)
+    add(snare(0.12), at, gain=0.12 + 0.3 * i / 15, pan=0.1, bus=drums)
+add(riser(2.0), 13.0, gain=0.22, bus=drums)
+
 arp_bus = (np.zeros(N), np.zeros(N))
 for name, start, d in plan:
-    if start < 9.35 and name == "Am":
-        start2 = 9.375
-    else:
-        start2 = start
-    if name == "Cadd9":
-        continue
     notes = CHORDS[name] + [CHORDS[name][1] + 12]
-    k = 0
-    tt = max(start2, 9.375)
-    while tt < start + d - 0.01 and tt < 52.6:
+    tt, k = max(start, 9.5), 0
+    step = BEAT / 2 if start < 15 else BEAT / 4
+    while tt < start + d - 1e-6 and tt < 52.5:
         n = notes[[0, 2, 1, 3, 4, 3, 2, 1][k % 8]] + 12
-        add(pluck(NOTE(n)), tt, gain=0.16 if tt < 15 else 0.2, pan=0.25 if k % 2 else -0.25, bus=arp_bus)
-        tt += BEAT / 2
+        add(pluck(NOTE(n), 0.3), tt, gain=0.13 if start < 15 else 0.09, pan=0.3 if k % 2 else -0.3, bus=arp_bus)
+        tt += step
         k += 1
 d3 = int(BEAT * 0.75 * SR)
-for s in range(1, 4):  # dotted-8th echoes, alternating sides, decaying
-    g = 0.38 ** s
-    src_l, src_r = arp_bus
-    if s % 2:
-        music[1][d3 * s:] += g * src_l[: N - d3 * s]
-        music[0][d3 * s:] += g * src_r[: N - d3 * s]
-    else:
-        music[0][d3 * s:] += g * src_l[: N - d3 * s]
-        music[1][d3 * s:] += g * src_r[: N - d3 * s]
+for s_ in range(1, 4):  # dotted-8th ping-pong echo
+    g = 0.35 ** s_
+    a, b = (1, 0) if s_ % 2 else (0, 1)
+    music[a][d3 * s_:] += g * arp_bus[0][: N - d3 * s_]
+    music[b][d3 * s_:] += g * arp_bus[1][: N - d3 * s_]
 music[0][:] += arp_bus[0]
 music[1][:] += arp_bus[1]
 
-# Groove 15–52.2 s: kick on beats, clap on 2 & 4, hats on 8ths, sub bass in 8ths.
-drums = (np.zeros(N), np.zeros(N))
-beat_t = 15.0
-b = 0
-while beat_t < 52.2:
-    add(kick(), beat_t, gain=0.9, bus=drums)
-    i = int(beat_t * SR)
-    dk = np.ones(int(0.32 * SR))
-    dk[: int(0.32 * SR)] = 1 - 0.55 * np.exp(-np.arange(int(0.32 * SR)) / (0.07 * SR))
-    duck[i:i + len(dk)] = np.minimum(duck[i:i + len(dk)], dk[: max(0, min(len(dk), N - i))])
-    if b % 4 in (1, 3) and beat_t >= 16.25:
-        add(clap(), beat_t, gain=0.42, bus=drums)
-    for h in (0.0, 0.5):
-        if beat_t >= 15.6 or h:
-            add(hat(), beat_t + h * BEAT, gain=0.18 if h else 0.1, pan=0.35 if h else -0.2, bus=drums)
-    beat_t += BEAT
-    b += 1
+# --- 15–52.5 s: the full groove — four-on-the-floor, claps on 2 and 4, 16th hats,
+# off-beat bass, syncopated chord stabs; a fill into every scene change.
+FILLS = (23.0, 30.0, 39.0, 46.0)
+t = 15.0
+while t < 52.5 - 1e-6:
+    b = round((t - 1.0) / BEAT) % 4
+    in_fill = any(f - 0.5 <= t < f for f in FILLS)
+    if not in_fill:
+        add(kick_punch(), t, gain=0.95, bus=drums); sidechain(t)
+        if b in (1, 3):
+            add(clap(), t, gain=0.7, bus=drums)
+    for q in range(4):  # 16th hats with accents
+        if in_fill and q % 2:
+            continue
+        acc = (0.24, 0.09, 0.16, 0.1)[q]
+        add(hat(0.05), t + q * BEAT / 4, gain=acc, pan=(-0.25, 0.3, -0.1, 0.35)[q], bus=drums)
+    if not in_fill:
+        add(open_hat(), t + BEAT / 2, gain=0.14, pan=0.2, bus=drums)
+    t += BEAT
+for f in FILLS:  # 16th snare fill, then a crash on the new scene
+    for i in range(8):
+        add(snare(0.1), f - 0.5 + i * BEAT / 8, gain=0.18 + 0.25 * i / 7, pan=-0.1 + 0.03 * i, bus=drums)
+    add(crash(), f, gain=0.14, pan=0.15, bus=drums)
+add(crash(2.2), 15.0, gain=0.2, bus=drums)
 for name, start, d in plan:
-    if start < 15 or name == "Cadd9":
+    if start < 15:
         continue
+    root = NOTE(ROOTS[name] - 12 if ROOTS[name] > 44 else ROOTS[name])
     tt = start
-    while tt < min(start + d, 52.2) - 0.01:
-        add(sub(NOTE(ROOTS[name]), BEAT / 2 * 0.9), tt, gain=0.42, bus=music)
-        tt += BEAT / 2
-# Build into the reports scene: an extra high hat layer 46–52 s and a riser into the ending.
-tt = 46.0
-while tt < 52.0:
-    add(hat(0.04), tt + BEAT / 4, gain=0.07, pan=0.5, bus=drums)
-    tt += BEAT / 2
-add(riser(1.5), 52.2, gain=0.22, bus=drums)
+    while tt < start + d - 1e-6:
+        add(bass_note(root, BEAT / 2 * 0.85), tt + BEAT / 2, gain=0.36, bus=music)  # off-beat
+        tt += BEAT
+    freqs = [NOTE(n) for n in CHORDS[name]]
+    for off in (0.75, 1.75):  # stabs on the "and" of beats 2 and 4 (syncopated)
+        if start + off < 52.5:
+            add(stab(freqs), start + off, gain=0.38, pan=-0.15 if off < 1 else 0.15, bus=music)
 
-# Ending: bell motif over Cadd9.
-for k, (n, dt) in enumerate([(76, 0.0), (79, 0.47), (84, 0.94), (83, 1.88), (79, 2.35)]):
-    add(bell(NOTE(n), 3.0), 54.0 + dt, gain=0.16, pan=(-0.3, 0.3)[k % 2], bus=music)
+# --- 52.5–55 s: the phone's 360° turn — drums drop out, roll + riser into the logo.
+for i in range(24):
+    at = 53.0 + 2.0 * (1 - (1 - i / 24) ** 1.6)  # accelerating
+    add(snare(0.1), at, gain=0.08 + 0.3 * i / 23, bus=drums)
+add(riser(2.4), 52.6, gain=0.26, bus=drums)
+add(pad_chord([NOTE(n) for n in CHORDS["G"]], 2.8, bright=1.6), 52.5, gain=0.4, bus=music)
+
+# --- 55 s: logo lands — big hit, C major; light groove until the flip.
+add(crash(2.6), 55.0, gain=0.24, bus=drums)
+add(pad_chord([NOTE(n) for n in CHORDS["Cadd9"]], 5.0, bright=1.5), 55.0, gain=0.6, bus=music)
+add(stab([NOTE(n) for n in CHORDS["Cadd9"]], 0.6), 55.0, gain=0.5, bus=music)
+t = 55.0
+while t < 56.0 - 1e-6:
+    add(kick_punch(), t, gain=0.85, bus=drums); sidechain(t)
+    add(bass_note(NOTE(36), BEAT / 2 * 0.85), t + BEAT / 2, gain=0.34, bus=music)
+    add(hat(0.05), t + BEAT / 2, gain=0.12, bus=drums)
+    t += BEAT
+# --- 57 s: favicon lands — final hit and a bell motif, then ring-out.
+add(stab([NOTE(n) for n in CHORDS["Cadd9"]], 0.8), 57.0, gain=0.5, bus=music)
+add(fft_filter(kick_punch(0.6), hi=400), 57.0, gain=0.9, bus=drums)
+for k, (n, dt) in enumerate([(76, 0.0), (79, 0.25), (84, 0.5), (83, 1.0), (79, 1.5)]):
+    add(bell(NOTE(n), 2.6), 57.0 + dt, gain=0.15, pan=(-0.3, 0.3)[k % 2], bus=music)
+add(pad_chord([NOTE(n) for n in CHORDS["Cadd9"]], 3.2, bright=1.0), 57.0, gain=0.45, bus=music)
 
 # --------------------------------------------------------------------- SFX
 sfx = (np.zeros(N), np.zeros(N))
@@ -298,22 +381,22 @@ for at in (0.55, 1.2, 1.85):
 add(whoosh(0.7, 500, 6000, rev=True), 2.7, gain=0.22, pan=-0.2, bus=sfx)
 add(impact(2.2), 3.45, gain=0.4, bus=sfx)
 add(whoosh(0.8), 4.4, gain=0.2, pan=0.2, bus=sfx)
-add(shimmer(1.8, 880), 5.2, gain=0.12, bus=sfx)
+add(shimmer(1.8, 880), 5.2, gain=0.1, bus=sfx)
 add(whoosh(1.1, 2000, 9000), 6.75, gain=0.16, pan=-0.3, bus=sfx)          # letters dissolve
-add(riser(1.4), 7.95, gain=0.2, bus=sfx)                                  # convergence
-add(impact(2.5), 9.35, gain=0.5, bus=sfx)                                 # merge
+add(riser(1.4), 7.95, gain=0.18, bus=sfx)                                 # convergence
+add(impact(2.5), 9.35, gain=0.45, bus=sfx)                                # merge
 add(shimmer(2.2), 10.05, gain=0.2, bus=sfx)                               # official logo
-add(impact(2.0) * 0.6, 10.05, gain=0.35, bus=sfx)
 for k in range(4):
     add(ui_click(), 10.95 + k * 0.32, gain=0.18, pan=-0.2 + k * 0.13, bus=sfx)
-add(whoosh(2.0, 120, 3500), 14.3, gain=0.42, bus=sfx)                     # phone enters
+add(whoosh(2.0, 120, 3500), 14.3, gain=0.4, bus=sfx)                      # phone enters
 for at in (22.6, 29.6, 38.6, 45.6):
-    add(whoosh(1.1, 300, 4500), at, gain=0.2, pan=(-0.3 if int(at) % 2 else 0.3), bus=sfx)
-add(whoosh(1.4, 4000, 200, rev=True), 52.15, gain=0.32, bus=sfx)          # phone leaves
-add(impact(3.0), 53.7, gain=0.55, bus=sfx)
-add(shimmer(2.6), 53.75, gain=0.24, bus=sfx)
-for at in (55.1, 56.0, 57.0):
-    add(impact(1.2) * 0.35, at, gain=0.3, bus=sfx)
+    add(whoosh(1.1, 300, 4500), at, gain=0.16, pan=(-0.3 if int(at) % 2 else 0.3), bus=sfx)
+add(whoosh(2.4, 150, 6000), 52.6, gain=0.34, bus=sfx)                     # 360° turn
+add(impact(3.0), 55.0, gain=0.5, bus=sfx)                                 # wordmark lands
+add(shimmer(2.4), 55.02, gain=0.22, bus=sfx)
+add(whoosh(0.8, 800, 7000), 56.2, gain=0.24, pan=0.2, bus=sfx)            # flip
+add(impact(2.4) * 0.7, 57.0, gain=0.4, bus=sfx)                           # favicon lands
+add(shimmer(2.6, 1760), 57.02, gain=0.18, bus=sfx)
 
 
 # ------------------------------------------------------------------ reverb & mix
@@ -330,10 +413,10 @@ def reverb(x, seconds=2.4, mix=0.25, seed=1):
 
 mL = reverb(music[0] * duck, 3.0, 0.32, 1)
 mR = reverb(music[1] * duck, 3.0, 0.32, 2)
-dL, dR = reverb(drums[0], 0.9, 0.12, 3), reverb(drums[1], 0.9, 0.12, 4)
+dL, dR = reverb(drums[0], 0.8, 0.08, 3), reverb(drums[1], 0.8, 0.08, 4)
 sL, sR = reverb(sfx[0], 1.8, 0.2, 5), reverb(sfx[1], 1.8, 0.2, 6)
-L = mL * 0.85 + dL * 0.75 + sL
-R = mR * 0.85 + dR * 0.75 + sR
+L = mL * 0.85 + dL * 0.95 + sL
+R = mR * 0.85 + dR * 0.95 + sR
 
 fade = np.ones(N)
 fi, fo = int(0.25 * SR), int(0.6 * SR)

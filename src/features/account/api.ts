@@ -55,7 +55,7 @@ export function usePreferences() {
 
 type PreferencesPatch = Pick<
   TablesUpdate<"user_preferences">,
-  "theme" | "last_workspace_id" | "default_currency" | "locale" | "notifications"
+  "theme" | "last_workspace_id" | "locale" | "notifications"
 >;
 
 export function useUpdatePreferences() {

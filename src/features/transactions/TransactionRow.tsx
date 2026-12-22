@@ -62,13 +62,11 @@ export function TransactionRow({
             isTransfer && "text-muted",
           )}
         >
-          {formatMoney(t.type === "expense" ? -t.amount : t.amount, t.currency, {
+          {formatMoney(t.type === "expense" ? -t.amount : t.amount, {
             sign: t.type === "income" ? "always" : t.type === "expense" ? "auto" : "never",
           })}
         </span>
-        {isTransfer && t.transfer_amount && to && to.currency !== t.currency ? (
-          <span className="block text-xs text-subtle tabular">→ {formatMoney(t.transfer_amount, to.currency)}</span>
-        ) : excluded ? (
+        {excluded ? (
           <span className="block text-xs text-subtle">Not in totals</span>
         ) : null}
       </span>

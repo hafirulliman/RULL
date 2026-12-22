@@ -19,8 +19,7 @@ import { fetchBusinessProfit, useEvidenceDocuments, useLinkClaimDocument, useTax
 import { reliefApplies, type TaxProfile } from "./engine";
 import type { Relief, RuleDefinition } from "./rules";
 
-const MYR = "MYR";
-const money = (v: string | number) => formatMoney(v, MYR);
+const money = (v: string | number) => formatMoney(v);
 
 export const incomeKindLabel: Record<TaxIncome["kind"], string> = {
   employment: "Employment",
@@ -105,7 +104,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
   const businesses = (memberships.data ?? []).filter((m) => m.workspace.kind === "business");
   const [kind, setKind] = useState<TaxIncome["kind"]>(existing?.kind ?? "employment");
   const [description, setDescription] = useState(existing?.description ?? "");
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, MYR) : "");
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : "");
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [source, setSource] = useState<{ ws: string; from: string; to: string } | null>(
     existing?.source_workspace_id ? { ws: existing.source_workspace_id, from: existing.source_from ?? "", to: existing.source_to ?? "" } : null,
@@ -118,18 +117,15 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
     const m = businesses.find((b) => b.workspace.id === wsId);
     if (!m) return;
     try {
-      const rows = await fetchBusinessProfit(wsId, ya);
-      const myr = rows.find((r) => r.currency === MYR);
-      const others = rows.filter((r) => r.currency !== MYR).map((r) => r.currency);
-      const net = myr ? String(myr.net) : "0";
+      const summary = await fetchBusinessProfit(wsId, ya);
+      const net = summary ? String(summary.net) : "0";
       const negative = net.startsWith("-");
-      setAmount(negative ? "0" : amountToInput(net, MYR));
+      setAmount(negative ? "0" : amountToInput(net));
       setDescription((d) => d || m.workspace.name);
       setSource({ ws: wsId, from: `${ya}-01-01`, to: `${ya}-12-31` });
       setFromRull(
         `${m.workspace.name}: net profit for 1 Jan – 31 Dec ${ya} was ${money(net)}${negative ? " (a loss, so 0 is entered)" : ""}. ` +
-          "This is your bookkeeping profit, not yet your adjusted income. Change the figure if your accountant's computation differs." +
-          (others.length ? ` Amounts in ${others.join(", ")} were not included.` : ""),
+          "This is your bookkeeping profit, not yet your adjusted income. Change the figure if your accountant's computation differs.",
       );
     } catch (e) {
       setError(friendlyError(e, "Couldn't read that workspace."));
@@ -138,7 +134,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const parsed = parseAmountInput(amount, MYR, { allowZero: true });
+    const parsed = parseAmountInput(amount, { allowZero: true });
     if (!parsed.ok) return setError(parsed.error);
     if (!description.trim()) return setError("Add a short description, e.g. the employer's name.");
     try {
@@ -184,7 +180,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
       )}
       {fromRull && <p className="rounded-xl bg-surface px-3 py-2 text-[13px] leading-relaxed text-muted" role="status">{fromRull}</p>}
       <Field label="Description" value={description} maxLength={120} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Employer name" />
-      <AmountInput label={`Amount for ${ya - 0}`} value={amount} onChange={(v) => { setAmount(v); setError(null); }} currency={MYR} error={error} size="md" />
+      <AmountInput label={`Amount for ${ya - 0}`} value={amount} onChange={(v) => { setAmount(v); setError(null); }} error={error} size="md" />
       <Textarea label="Notes (optional)" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} rows={2} />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onDone}>Cancel</Button>
@@ -243,7 +239,7 @@ function ClaimForm({ year, relief, existing, onDone }: { year: TaxYear; relief: 
   const { save } = useTaxRow("tax_relief_claims");
   const link = useLinkClaimDocument();
   const memberships = useMemberships();
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, MYR) : "");
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : "");
   const [units, setUnits] = useState(String(existing?.units ?? 1));
   const [description, setDescription] = useState(existing?.description ?? "");
   const [notes, setNotes] = useState(existing?.notes ?? "");
@@ -263,7 +259,7 @@ function ClaimForm({ year, relief, existing, onDone }: { year: TaxYear; relief: 
       if (!Number.isInteger(n) || n < 1 || n > 99) return setError(`Enter how many (${relief.unitLabel ?? "items"}), 1–99.`);
       unitsValue = n;
     } else {
-      const parsed = parseAmountInput(amount, MYR);
+      const parsed = parseAmountInput(amount);
       if (!parsed.ok) return setError(parsed.error);
       amountValue = parsed.value;
     }
@@ -301,7 +297,7 @@ function ClaimForm({ year, relief, existing, onDone }: { year: TaxYear; relief: 
       {perUnit ? (
         <Field label={`How many (${relief.unitLabel ?? "items"})`} inputMode="numeric" value={units} onChange={(e) => { setUnits(e.target.value); setError(null); }} error={error} />
       ) : (
-        <AmountInput label="Amount" value={amount} onChange={(v) => { setAmount(v); setError(null); }} currency={MYR} error={error} size="md" />
+        <AmountInput label="Amount" value={amount} onChange={(v) => { setAmount(v); setError(null); }} error={error} size="md" />
       )}
       <Field label="Description (optional)" value={description} maxLength={120} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Clinic, school or receipt number" />
       <div className="space-y-2">
@@ -461,7 +457,7 @@ export function ReliefSection({ year, rules, profile, claims, locked }: { year: 
 function PaymentForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxPayment; onDone: () => void }) {
   const { save } = useTaxRow("tax_payments");
   const [kind, setKind] = useState<TaxPayment["kind"]>(existing?.kind ?? "pcb");
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, MYR) : "");
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : "");
   const [paidOn, setPaidOn] = useState(existing?.paid_on ?? "");
   const [reference, setReference] = useState(existing?.reference ?? "");
   const [notes, setNotes] = useState(existing?.notes ?? "");
@@ -469,7 +465,7 @@ function PaymentForm({ year, existing, onDone }: { year: TaxYear; existing?: Tax
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const parsed = parseAmountInput(amount, MYR);
+    const parsed = parseAmountInput(amount);
     if (!parsed.ok) return setError(parsed.error);
     try {
       await save.mutateAsync({
@@ -491,7 +487,7 @@ function PaymentForm({ year, existing, onDone }: { year: TaxYear; existing?: Tax
         ))}
       </Select>
       {kind === "pcb" && <p className="-mt-2 text-[13px] text-muted">Your EA form shows the total PCB deducted by your employer for the year.</p>}
-      <AmountInput label="Amount" value={amount} onChange={(v) => { setAmount(v); setError(null); }} currency={MYR} error={error} size="md" />
+      <AmountInput label="Amount" value={amount} onChange={(v) => { setAmount(v); setError(null); }} error={error} size="md" />
       <Field label="Date paid (optional)" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
       <Field label="Reference (optional)" value={reference} maxLength={80} onChange={(e) => setReference(e.target.value)} placeholder="e.g. receipt number" />
       <Textarea label="Notes (optional)" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} rows={2} />

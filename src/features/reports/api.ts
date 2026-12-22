@@ -1,5 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import type { Database, Tables } from "@/lib/database.types";
+import { useQuery } from "@tanstack/react-query";
+import type { Database } from "@/lib/database.types";
 import { getSupabase } from "@/lib/supabase";
 import { useWs } from "@/lib/wsQuery";
 
@@ -7,7 +7,6 @@ type Fn = Database["public"]["Functions"];
 export type ReportLine = Omit<Fn["report_lines"]["Returns"][number], "category_id"> & { category_id: string | null };
 export type AccountActivity = Fn["report_account_activity"]["Returns"][number];
 export type MonthlyTotal = Fn["monthly_totals"]["Returns"][number];
-export type ExchangeRate = Tables<"exchange_rates">;
 export type ReportKind = "profit_loss" | "cash_flow" | "monthly" | "transactions";
 export type ExportFormat = "csv" | "xlsx" | "pdf";
 
@@ -34,48 +33,6 @@ export const useAccountActivity = (from: string, to: string, enabled = true) =>
 export const useReportMonthly = (from: string, to: string, enabled = true) =>
   useReportRpc("monthly", from, to, enabled, (ws) => getSupabase().rpc("monthly_totals", { _workspace_id: ws, _from: from, _to: to }));
 
-export function useExchangeRates() {
-  const { wsId, key } = useWs();
-  return useQuery({
-    queryKey: key("exchange-rates"),
-    queryFn: async () => {
-      const { data, error } = await getSupabase()
-        .from("exchange_rates")
-        .select("*")
-        .eq("workspace_id", wsId)
-        .order("currency")
-        .order("effective_date", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-}
-
-export function useSaveExchangeRate() {
-  const { wsId, invalidate } = useWs();
-  return useMutation({
-    mutationFn: async (input: { currency: string; rate: string; effective_date: string; note: string | null }) => {
-      const { error } = await getSupabase()
-        .from("exchange_rates")
-        // rate is sent as a decimal string so it is stored exactly
-        .insert({ workspace_id: wsId, ...input, rate: input.rate as unknown as number });
-      if (error) throw error;
-    },
-    onSuccess: invalidate,
-  });
-}
-
-export function useDeleteExchangeRate() {
-  const { invalidate } = useWs();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await getSupabase().from("exchange_rates").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: invalidate,
-  });
-}
-
 export interface LedgerRow {
   id: string;
   date: string;
@@ -83,8 +40,6 @@ export interface LedgerRow {
   description: string;
   notes: string | null;
   amount: number;
-  currency: string;
-  transfer_amount: number | null;
   account_id: string;
   transfer_account_id: string | null;
   category_id: string | null;
@@ -102,7 +57,7 @@ export async function fetchLedger(wsId: string, from: string, to: string, limit 
     const { data, error, count } = await getSupabase()
       .from("transactions")
       .select(
-        "id, date, type, description, notes, amount, currency, transfer_amount, account_id, transfer_account_id, category_id, transaction_tags(tags(name)), transaction_documents(document_id)",
+        "id, date, type, description, notes, amount, account_id, transfer_account_id, category_id, transaction_tags(tags(name)), transaction_documents(document_id)",
         { count: "exact" },
       )
       .eq("workspace_id", wsId)

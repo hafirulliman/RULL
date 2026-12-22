@@ -25,12 +25,8 @@ export function RecurringForm({ existing, onDone }: { existing?: Recurring; onDo
   const [type, setType] = useState<TransactionType>(existing?.type ?? "expense");
   const [accountId, setAccountId] = useState(existing?.account_id ?? usable[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(existing?.transfer_account_id ?? usable[1]?.id ?? "");
-  const account = usable.find((a) => a.id === accountId);
   const toAccount = usable.find((a) => a.id === toAccountId);
-  const currency = account?.currency ?? "MYR";
-  const cross = type === "transfer" && toAccount && toAccount.currency !== currency;
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, currency) : "");
-  const [received, setReceived] = useState(existing?.transfer_amount && toAccount ? amountToInput(existing.transfer_amount, toAccount.currency) : "");
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : "");
   const [categoryId, setCategoryId] = useState(existing?.category_id ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");
   const [frequency, setFrequency] = useState<Frequency>(existing?.frequency ?? "monthly");
@@ -46,16 +42,10 @@ export function RecurringForm({ existing, onDone }: { existing?: Recurring; onDo
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
-    const p = parseAmountInput(amount, currency);
+    const p = parseAmountInput(amount);
     if (!p.ok) next.amount = p.error;
-    let rv: string | null = null;
-    if (type === "transfer") {
-      if (!toAccount || toAccountId === accountId) next.toAccount = "Choose a different destination account.";
-      if (cross && toAccount) {
-        const r = parseAmountInput(received, toAccount.currency);
-        if (!r.ok) next.received = r.error;
-        else rv = r.value;
-      }
+    if (type === "transfer" && (!toAccount || toAccountId === accountId)) {
+      next.toAccount = "Choose a different destination account.";
     }
     if (!description.trim()) next.description = "Describe this payment, e.g. Rent or Netflix.";
     const n = Number(interval);
@@ -72,7 +62,6 @@ export function RecurringForm({ existing, onDone }: { existing?: Recurring; onDo
           transfer_account_id: type === "transfer" ? toAccountId : null,
           category_id: type === "transfer" ? null : categoryId || null,
           amount: p.value,
-          transfer_amount: type === "transfer" ? rv : null,
           description: description.trim(),
           notes: null,
           frequency,
@@ -106,12 +95,12 @@ export function RecurringForm({ existing, onDone }: { existing?: Recurring; onDo
         ]}
       />
       <Field label="Description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} placeholder="e.g. Rent, Unifi, Salary" error={errors.description} />
-      <AmountInput size="md" value={amount} onChange={setAmount} currency={currency} error={errors.amount} label="Amount each time" />
+      <AmountInput size="md" value={amount} onChange={setAmount} error={errors.amount} label="Amount each time" />
       <div className="grid gap-3 sm:grid-cols-2">
         <Select label={type === "transfer" ? "From account" : "Account"} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
           {usable.map((a) => (
             <option key={a.id} value={a.id}>
-              {a.name} · {a.currency}
+              {a.name}
             </option>
           ))}
         </Select>
@@ -120,7 +109,7 @@ export function RecurringForm({ existing, onDone }: { existing?: Recurring; onDo
             <option value="">Choose account</option>
             {usable.filter((a) => a.id !== accountId).map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name} · {a.currency}
+                {a.name}
               </option>
             ))}
           </Select>
@@ -135,9 +124,6 @@ export function RecurringForm({ existing, onDone }: { existing?: Recurring; onDo
           </Select>
         )}
       </div>
-      {cross && toAccount && (
-        <AmountInput size="md" value={received} onChange={setReceived} currency={toAccount.currency} label={`Amount received in ${toAccount.name}`} error={errors.received} />
-      )}
       <div className="grid grid-cols-2 gap-3">
         <Select label="Repeats" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
           <option value="daily">Daily</option>

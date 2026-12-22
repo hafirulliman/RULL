@@ -69,7 +69,6 @@ create table public.workspaces (
   kind           public.workspace_kind not null,
   -- RESTRICT: deleting a user must never silently delete financial history.
   owner_id       uuid not null references auth.users (id) on delete restrict,
-  base_currency  char(3) not null default 'MYR' check (base_currency ~ '^[A-Z]{3}$'),
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
 );
@@ -236,7 +235,6 @@ create table public.user_preferences (
   user_id            uuid primary key references auth.users (id) on delete cascade,
   theme              public.theme_preference not null default 'system',
   last_workspace_id  uuid references public.workspaces (id) on delete set null,
-  default_currency   char(3) not null default 'MYR' check (default_currency ~ '^[A-Z]{3}$'),
   locale             text not null default 'en-MY' check (char_length(locale) between 2 and 20),
   notifications      jsonb not null default '{}'::jsonb check (jsonb_typeof(notifications) = 'object'),
   created_at         timestamptz not null default now(),
@@ -341,8 +339,7 @@ create trigger on_auth_user_created
 -- -----------------------------------------------------------------------------
 create or replace function public.create_workspace(
   _name text,
-  _kind public.workspace_kind default 'business',
-  _base_currency text default 'MYR'
+  _kind public.workspace_kind default 'business'
 )
 returns public.workspaces
 language plpgsql
@@ -363,8 +360,8 @@ begin
     raise exception 'workspace limit reached' using errcode = 'check_violation';
   end if;
 
-  insert into public.workspaces (name, kind, owner_id, base_currency)
-  values (btrim(_name), _kind, _uid, upper(coalesce(_base_currency, 'MYR')))
+  insert into public.workspaces (name, kind, owner_id)
+  values (btrim(_name), _kind, _uid)
   returning * into _ws;
 
   insert into public.workspace_members (workspace_id, user_id, role)
@@ -376,8 +373,8 @@ begin
 end;
 $$;
 
-revoke all on function public.create_workspace(text, public.workspace_kind, text) from public, anon;
-grant execute on function public.create_workspace(text, public.workspace_kind, text) to authenticated;
+revoke all on function public.create_workspace(text, public.workspace_kind) from public, anon;
+grant execute on function public.create_workspace(text, public.workspace_kind) to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Table privileges (defence in depth on top of RLS).
@@ -394,10 +391,10 @@ grant select on public.profiles, public.workspaces, public.workspace_members,
                 public.user_preferences, public.activity_logs to authenticated;
 
 grant update (display_name, avatar_path) on public.profiles to authenticated;
-grant update (name, base_currency) on public.workspaces to authenticated;
-grant insert (user_id, theme, last_workspace_id, default_currency, locale, notifications)
+grant update (name) on public.workspaces to authenticated;
+grant insert (user_id, theme, last_workspace_id, locale, notifications)
   on public.user_preferences to authenticated;
-grant update (theme, last_workspace_id, default_currency, locale, notifications)
+grant update (theme, last_workspace_id, locale, notifications)
   on public.user_preferences to authenticated;
 
 -- -----------------------------------------------------------------------------

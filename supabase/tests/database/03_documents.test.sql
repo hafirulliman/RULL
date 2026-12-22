@@ -48,12 +48,12 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 
 select lives_ok($$
-  insert into documents (id, workspace_id, title, document_date, total, currency)
-  values (pg_temp.c('doc'), pg_temp.c('a_ws'), 'Tesco', '2026-12-01', 54.90, 'MYR')
+  insert into documents (id, workspace_id, title, document_date, total)
+  values (pg_temp.c('doc'), pg_temp.c('a_ws'), 'Tesco', '2026-12-01', 54.90)
 $$, 'A can create a document');
 select throws_ok($$
-  insert into documents (workspace_id, title, total) values (pg_temp.c('a_ws'), 'x', 10)
-$$, '23514', null, 'a total needs a currency');
+  insert into documents (workspace_id, title, total) values (pg_temp.c('a_ws'), 'x', -10)
+$$, '23514', null, 'a negative total is rejected');
 
 select lives_ok($$
   insert into document_files (workspace_id, document_id, storage_path, original_name, mime_type, size_bytes, sha256)
@@ -82,10 +82,10 @@ select is((select file_count || ':' || link_count || ':' || total_bytes from doc
           '2:0:13122', 'list view counts files, links and bytes');
 
 -- Link to a transaction ------------------------------------------------------
-insert into accounts (workspace_id, name, type, currency) values (pg_temp.c('a_ws'), 'Bank', 'bank', 'MYR');
+insert into accounts (workspace_id, name, type) values (pg_temp.c('a_ws'), 'Bank', 'bank');
 insert into ctx select 'bank', id from accounts where name = 'Bank';
-insert into transactions (workspace_id, type, account_id, amount, currency, date, description)
-values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), 54.90, 'MYR', '2026-12-01', 'Groceries');
+insert into transactions (workspace_id, type, account_id, amount, date, description)
+values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), 54.90, '2026-12-01', 'Groceries');
 insert into ctx select 'tx', id from transactions where description = 'Groceries';
 select lives_ok($$
   insert into transaction_documents (transaction_id, document_id, workspace_id)

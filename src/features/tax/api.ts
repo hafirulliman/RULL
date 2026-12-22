@@ -185,11 +185,11 @@ export function useLinkClaimDocument() {
   });
 }
 
-/** Net profit (normal income − normal expenses) of a workspace for a calendar year, per currency. */
+/** Summary (incl. net profit = normal income − normal expenses) of a workspace for a calendar year. */
 export async function fetchBusinessProfit(workspaceId: string, year: number) {
   const { data, error } = await getSupabase().rpc("period_summary", { _workspace_id: workspaceId, _from: `${year}-01-01`, _to: `${year}-12-31` });
   if (error) throw error;
-  return data ?? [];
+  return data?.[0] ?? null;
 }
 
 /** Receipts/documents in a workspace (most recent first) for linking as evidence. */
@@ -201,7 +201,7 @@ export function useEvidenceDocuments(workspaceId: string | undefined, year: numb
     queryFn: async () => {
       const { data, error } = await getSupabase()
         .from("document_list")
-        .select("id, workspace_id, title, document_date, total, currency, doc_type")
+        .select("id, workspace_id, title, document_date, total, doc_type")
         .eq("workspace_id", workspaceId!)
         .gte("document_date", `${year - 1}-01-01`)
         .lte("document_date", `${year + 1}-12-31`)

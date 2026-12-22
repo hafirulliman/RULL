@@ -7,10 +7,10 @@ import { useCategoryTotals } from "./api";
 
 const TOP = 6;
 
-/** Ranked spending by category for one currency; the tail folds into "Other". */
-export function CategoryBars({ from, to, currency, query }: { from: string; to: string; currency: string; query: string }) {
+/** Ranked spending by category; the tail folds into "Other". */
+export function CategoryBars({ from, to, query }: { from: string; to: string; query: string }) {
   const q = useCategoryTotals(from, to, "expense");
-  const rows = (q.data ?? []).filter((r) => r.currency === currency).sort((a, b) => (toUnits(b.total) > toUnits(a.total) ? 1 : -1));
+  const rows = [...(q.data ?? [])].sort((a, b) => (toUnits(b.total) > toUnits(a.total) ? 1 : -1));
   const head = rows.slice(0, TOP);
   const tail = rows.slice(TOP);
   const items = [
@@ -24,7 +24,7 @@ export function CategoryBars({ from, to, currency, query }: { from: string; to: 
 
   return (
     <Card className="pb-3">
-      <CardHeader title="Spending by category" description={rows.length ? `${formatMoney(total, currency)} in total` : currency} />
+      <CardHeader title="Spending by category" description={rows.length ? `${formatMoney(total)} in total` : undefined} />
       {q.isPending ? (
         <div className="space-y-3 px-5 pt-4">
           {Array.from({ length: 4 }, (_, i) => (
@@ -45,7 +45,7 @@ export function CategoryBars({ from, to, currency, query }: { from: string; to: 
                   <span className="flex items-baseline justify-between gap-2 text-sm">
                     <span className="truncate font-medium">{i.name}</span>
                     <span className="shrink-0 font-semibold tabular">
-                      {formatMoney(i.total, currency)} <span className="font-normal text-muted">· {share}%</span>
+                      {formatMoney(i.total)} <span className="font-normal text-muted">· {share}%</span>
                     </span>
                   </span>
                   <span className="mt-1.5 block h-2 rounded-full bg-surface">
@@ -60,7 +60,7 @@ export function CategoryBars({ from, to, currency, query }: { from: string; to: 
                   <Link
                     to={`/transactions?type=expense&category=${i.id}&${query}`}
                     className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface"
-                    title={`${i.name}: ${formatMoney(i.total, currency)}`}
+                    title={`${i.name}: ${formatMoney(i.total)}`}
                   >
                     {body}
                   </Link>

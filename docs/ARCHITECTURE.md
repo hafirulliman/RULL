@@ -123,33 +123,33 @@ Conventions for all tables: UUID primary keys, `created_at`/`updated_at`
 indexes on foreign keys and common filters, CHECK constraints for valid
 values, RLS enabled with policies for every user-facing table.
 
-**Money:** `numeric(19,4)` (exact decimal; never floating point), always
-stored with an ISO-4217 `currency` code. Amounts are stored **positive**; the
-transaction type gives the direction. No automatic currency conversion — a
-manual exchange rate is recorded explicitly if and when conversion is added.
+**Money:** `numeric(19,4)` (exact decimal; never floating point), always in
+**Ringgit Malaysia (RM)**. RULL has no other currencies, no currency columns
+and no exchange rates (see "Ringgit only" below). Amounts are stored
+**positive**; the transaction type gives the direction.
 
 ### Phase 1 — built ✅ (`20261221000100_foundation.sql`)
 
 | Table | Purpose |
 | --- | --- |
 | `profiles` | Display name, avatar path (1:1 with `auth.users`). |
-| `workspaces` | `kind` (personal/business), `owner_id`, `base_currency`. Kind and owner immutable. One personal per user. |
+| `workspaces` | `kind` (personal/business), `owner_id`. Kind and owner immutable. One personal per user. |
 | `workspace_members` | (workspace, user, role). Single source of truth for access. |
-| `user_preferences` | Theme, last workspace, default currency, locale, notification settings. |
+| `user_preferences` | Theme, last workspace, locale, notification settings. |
 | `activity_logs` | Append-only audit trail; written only by server-side functions; never contains amounts. |
 
 ### Phase 2 — built ✅ (`20261221000200_core_finance.sql`)
 
 | Table / object | Key columns / rules |
 | --- | --- |
-| `accounts` | workspace, name, `type` (cash, bank, savings, ewallet, credit_card, loan, investment, other), currency, **signed** `opening_balance` (negative = owed, e.g. a credit card), `opening_date`, `include_in_total`, `archived_at`. Currency is locked once the account has transactions. Delete is blocked while transactions exist: archive instead. |
+| `accounts` | workspace, name, `type` (cash, bank, savings, ewallet, credit_card, loan, investment, other), **signed** `opening_balance` (negative = owed, e.g. a credit card), `opening_date`, `include_in_total`, `archived_at`. Delete is blocked while transactions exist: archive instead. |
 | `categories` | workspace, name, `kind` (income/expense), icon, colour, **`report_treatment`** (`normal`, `owner_drawing`, `owner_contribution`, `excluded`), `archived_at`. Defaults seeded for every new workspace (business and personal sets differ). Kind is locked once used. |
-| `transactions` | workspace, `type` (income/expense/transfer), `account_id`, `transfer_account_id`, `amount` (> 0), `currency` (**always copied from the account by a trigger**: the client can't choose it), `transfer_amount` (required when the two accounts' currencies differ; entered by the user, never converted), date, description, category (never on transfers; kind must match the type), notes, `recurring_id` + `occurrence_date`. |
+| `transactions` | workspace, `type` (income/expense/transfer), `account_id`, `transfer_account_id`, `amount` (> 0; for a transfer, the amount that leaves one account and arrives in the other), date, description, category (never on transfers; kind must match the type), notes, `recurring_id` + `occurrence_date`. |
 | `tags`, `transaction_tags` | Free tags per workspace, de-duplicated case-insensitively (`set_transaction_tags` RPC, max 20). |
 | `recurring_transactions` | Template + `frequency` (daily/weekly/monthly/yearly) × `interval_count`, start, optional end, `occurrences_done`, trigger-computed `next_due_date`, `paused`. |
-| `budgets` | workspace, category (null = total spending), standing monthly `amount` in the base currency, `alert_percent`. Expense categories only. |
-| `account_balances` (view) | opening balance + income − expenses − transfers out + transfers in (`transfer_amount` when currencies differ). `security_invoker`, so RLS applies. |
-| `period_summary`, `monthly_totals`, `category_totals`, `budget_progress` | SQL functions (security invoker) that compute totals per currency from real rows. |
+| `budgets` | workspace, category (null = total spending), standing monthly `amount`, `alert_percent`. Expense categories only. |
+| `account_balances` (view) | opening balance + income − expenses − transfers out + transfers in. `security_invoker`, so RLS applies. |
+| `period_summary`, `monthly_totals`, `category_totals`, `budget_progress` | SQL functions (security invoker) that compute totals from real rows. |
 | `post_recurring`, `skip_recurring` | Record or skip due occurrences. |
 
 Every composite foreign key includes `workspace_id`, so a row can never point
@@ -169,10 +169,9 @@ never logged).
   from your business goes under "From Business", which is *excluded* from
   personal income, so the same ringgit is never counted as new income. Nothing
   is reclassified automatically: you pick the category.
-* **No currency conversion.** Totals are shown per currency. The dashboard
-  headline uses the workspace's base currency and lists other currencies
-  separately, clearly marked as not converted. A cross-currency transfer
-  stores exactly what left one account and what arrived in the other.
+* **Ringgit only.** Every account, transaction, budget and report is in RM
+  (originally built multi-currency; removed before the first deploy, see
+  "Ringgit only" below).
 * **Exact money maths everywhere.** Postgres `numeric` in the database; in the
   browser, sums use whole numbers of 1/10,000 units (BigInt), so
   0.10 + 0.20 is exactly 0.30. Amounts are sent to the API as text.
@@ -183,15 +182,14 @@ never logged).
   index makes it impossible to record the same date twice, even from two
   devices at once.
 * **Deferred:** split transactions (one payment across several categories)
-  and user-entered exchange rates are not in Phase 2. Splits need careful
-  report rules; exchange rates belong with combined reports in Phase 4.
+  are not built. They need careful report rules.
 
 ### Phase 3 — built ✅ (`20261221000300_documents.sql`)
 
 | Table / object | Key columns / rules |
 | --- | --- |
 | Storage bucket `receipts` | **Private**, 20 MiB per file, only JPEG, PNG, WebP, HEIC/HEIF and PDF. Created by the migration. Object path `{workspace_id}/{yyyy}/{document_id}/{file_id}.{ext}`, plus `{file_id}.thumb.jpg` previews. |
-| `documents` | workspace, `doc_type` (receipt, invoice, bill, statement, tax, other), title/merchant, `document_date`, optional `total` + `currency`, notes. |
+| `documents` | workspace, `doc_type` (receipt, invoice, bill, statement, tax, other), title/merchant, `document_date`, optional `total` (RM), notes. |
 | `document_files` | One row per original: `storage_path`, optional `thumb_path`, original file name, MIME type, size, SHA-256, width/height. **Immutable** (no UPDATE). Up to 20 per document. |
 | `transaction_documents` | Many-to-many links between transactions and documents (composite keys keep both in the same workspace). |
 | `document_list` (view) | Documents with file/link counts, total size and a cover file, `security_invoker`. |
@@ -227,9 +225,8 @@ never logged).
 
 | Table / object | Key columns / rules |
 | --- | --- |
-| `exchange_rates` | workspace, `currency`, `rate numeric(20,10) > 0` ("1 unit = rate × base currency"), `effective_date`, note. One rate per currency per date. The base currency is refused. Members read; editors add, change and delete. |
-| `report_lines(ws, from, to)` | Income and expense totals per category, treatment and currency. Transfers are never included. Uncategorised items are grouped as "Uncategorised". |
-| `report_account_activity(ws, from, to)` | Per account: opening balance, money in, money out, transfers in and out (cross-currency transfers use the amount received), closing balance. Closing balances match `account_balances`. |
+| `report_lines(ws, from, to)` | Income and expense totals per category and treatment. Transfers are never included. Uncategorised items are grouped as "Uncategorised". |
+| `report_account_activity(ws, from, to)` | Per account: opening balance, money in, money out, transfers in and out, closing balance. Closing balances match `account_balances`. |
 | `log_export(ws, report, format, from, to)` | Records an export in `activity_logs` (`report.exported`): report type, format and dates only, never amounts. Only members, only known report types and formats. |
 
 **Decisions made while building Phase 4 (in plain language):**
@@ -254,16 +251,12 @@ never logged).
   per month, with the chart.
 * **Transactions:** the full ledger. The screen shows the first 200; exports
   include everything, read 1,000 rows at a time.
-* **Currencies are never mixed silently.** Each report shows one currency at
-  a time ("MYR only", "KRW only"). "All in MYR (your rates)" appears only
-  after you enter a rate yourself under Settings → Exchange rates. It uses
-  the latest rate on or before the end of the period, converts exactly
-  (BigInt, rounded half away from zero), lists every rate it used, and names
-  any currency it had to leave out. RULL never fetches rates.
+* **Everything is in RM.** Each report says "Amounts in RM"; money column
+  headers in CSV, Excel and PDF end in "(RM)".
 * **Exports are made on your device.** CSV is RFC 4180 with a UTF-8 BOM so
-  Excel shows "₩" and non-English text. Text that starts with `= + - @` gets
+  Excel shows non-English text correctly. Text that starts with `= + - @` gets
   a leading apostrophe so a spreadsheet can't run it as a formula (CSV
-  injection). Excel files hold real numbers with currency-aware formats.
+  injection). Excel files hold real numbers formatted `#,##0.00`.
   PDFs are A4 with the RULL wordmark (unaltered, aspect ratio kept), page
   numbers, and "Not an official or audited statement". On iPhone the share
   sheet opens ("Save to Files", Mail…); elsewhere the file downloads.
@@ -344,7 +337,7 @@ payments can't be added, changed or deleted until you reopen it.
   `ef.hasil.gov.my` to be allowed for the development environment. The app
   itself never contacts LHDN.
 
-### Phase 6 — built ✅ (`…0700_hardening.sql`, `…0800_rls_performance.sql`, `…0900_notifications.sql`)
+### Phase 6 — built ✅ (`…0800_rls_performance.sql`, `…0900_notifications.sql`)
 
 **Security review.**
 * Checked every table, view, function, grant and bucket against the
@@ -376,7 +369,8 @@ payments can't be added, changed or deleted until you reopen it.
   | Cash flow report | 939 ms | 28 ms |
   | Count | 282 ms | 8 ms |
 
-* Removed one duplicate index (0700).
+* Removed one duplicate index (it was on the exchange-rate table, which no
+  longer exists; migration 0700 was dropped with it).
 * Brand images also ship as lossless WebP at the sizes actually displayed
   (same pixels, same artwork; the originals are untouched). On a throttled
   "slow 4G" iPhone profile, the first visit is ready in about 2.5 s with
@@ -470,6 +464,31 @@ The app was renamed from LUMA to RULL before its first production deploy.
   a developer's computer).
 * **Budget icon:** the piggy bank is now a target (navigation, Budgets page,
   reminders). Savings accounts and the category icon choices keep it.
+
+### Ringgit only
+
+Also before the first production deploy, RULL was changed to work only in
+Ringgit Malaysia. Earlier phases supported several currencies (per-account
+currency, a "received" amount for transfers between currencies, exchange
+rates you typed in, and a combined report view). All of that is gone:
+
+* **Database:** no `currency` columns (accounts, transactions, documents),
+  no `base_currency` (workspaces), no `default_currency` (preferences), no
+  `transfer_amount` (a transfer moves one amount), no `exchange_rates`
+  table. Summary and report functions return one RM total instead of one row
+  per currency. `create_workspace` takes a name only. The migrations were
+  edited in place (nothing was deployed), and a pgTAP test now fails if any
+  of these columns or the table come back.
+* **App:** amounts always show as RM (`RM1,234.50`), typed amounts allow at
+  most 2 decimals (sen), there are no currency pickers, no Exchange rates
+  page or link (`/settings/exchange-rates` is now "Page not found"), and no
+  "not converted" notes.
+* **Foreign spending:** record it in RM at the amount your bank or card
+  actually charged; put the original foreign amount in the notes if useful.
+* **Impact:** a database created from the old migrations must be rebuilt
+  (`supabase db reset` locally). No production database existed, so no real
+  data was affected. The tax rule file keeps `"currency": "MYR"`, which just
+  states that LHDN figures are in ringgit.
 
 ---
 
@@ -613,6 +632,20 @@ lint command at the time, and that error was hidden. Linting was added in
 Phase 6, and it reported one issue (an intentional, accessible focusable
 scroll area, now allowed in the config).
 
+## 7g. How the Ringgit-only change was verified
+
+| Check | How | Result |
+| --- | --- | --- |
+| Database rules | Database rebuilt from the edited migrations. Currency and cross-currency tests replaced by RM-only ones: transfers move one amount, e-wallet top-up balances, one summary row, report functions have no currency output, and none of the removed columns or the `exchange_rates` table exist | 203/203 pass |
+| API isolation | `npm run verify:isolation` (exchange-rate checks removed with the table) | 74/74 pass |
+| Unit tests | RM formatting and input (2 decimals, "RM" prefix accepted), report builders without conversion, ledger has a single Amount column | 83/83 pass |
+| Every browser suite | Each from a clean reset. The reports suite now uses an RM e-wallet instead of a won account, and checks there is no currency picker, no conversion wording, no Exchange rates link, and that the old page is gone | 18 + 31 + 34 + 54 + 33 + 20 pass |
+| Production build, iPhone sweep, accessibility | Same checks as Phase 6 | 7/7 pass; no problems; 0 violations |
+| Lint, typecheck | `npm run lint`, `tsc -b` | Clean |
+
+The Phase 2 and Phase 4 tables above describe what was tested at the time,
+including the multi-currency tests that have since been replaced.
+
 ---
 
 ## 8. Risks & open items
@@ -657,8 +690,9 @@ scroll area, now allowed in the config).
    English and Western European text only. Other characters (e.g. Korean
    names, emoji) print as "?" and the PDF says so; CSV and Excel keep them.
    Embedding a full Unicode font would add about 1 MB to each export.
-10. **Exchange rates are yours.** Combined-currency reports are only as right
-   as the rates entered; each report lists the rates it used.
+10. **Ringgit only.** RULL cannot hold foreign-currency accounts. Spending
+   abroad is recorded at the RM amount charged. Adding currencies back later
+   would need new columns and a data migration.
 11. **Development-tool advisories.** `npm audit` reports moderate issues in
    build-only packages (glob/minimatch, used by the PWA build tool workbox-build).
    `npm audit --omit=dev` (what ships to the browser) reports none.

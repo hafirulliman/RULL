@@ -1,6 +1,6 @@
-import { BarChart3, Coins, Download, FileSpreadsheet, FileText, Info, Sheet } from "lucide-react";
+import { BarChart3, Download, FileSpreadsheet, FileText, Info, Sheet } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker, type PeriodChoice } from "@/components/PeriodPicker";
@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
-import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
@@ -20,7 +19,6 @@ import {
   fetchLedger,
   logExport,
   useAccountActivity,
-  useExchangeRates,
   useLedgerPreview,
   useReportLines,
   useReportMonthly,
@@ -34,8 +32,6 @@ import {
   buildProfitLoss,
   periodText,
   previousPeriod,
-  ratesAsOf,
-  type CurrencyChoice,
   type ReportDoc,
 } from "./model";
 import { ReportTable } from "./ReportTable";
@@ -47,14 +43,12 @@ const KINDS: ReportKind[] = ["profit_loss", "cash_flow", "monthly", "transaction
 export function ReportsPage() {
   const { wsId, workspace } = useWs();
   const business = workspace.kind === "business";
-  const base = workspace.base_currency;
   const [params, setParams] = useSearchParams();
   const kind = (KINDS.includes(params.get("report") as ReportKind) ? params.get("report") : "profit_loss") as ReportKind;
   const preset = (params.get("period") ?? "this_year") as PeriodPreset;
   const custom = { from: params.get("from") ?? "", to: params.get("to") ?? "" };
   const period = resolvePeriod(preset, new Date(), custom.from && custom.to ? custom : undefined);
   const compare = params.get("compare") !== "0";
-  const curParam = params.get("cur") ?? base;
 
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -65,8 +59,7 @@ export function ReportsPage() {
     setParams(next, { replace: true });
   };
 
-  const { accounts, accountMap, categoryMap } = useLookups();
-  const rates = useExchangeRates();
+  const { accountMap, categoryMap } = useLookups();
   const prev = previousPeriod(period.from, period.to);
 
   const lines = useReportLines(period.from, period.to, kind === "profit_loss");
@@ -75,23 +68,9 @@ export function ReportsPage() {
   const monthly = useReportMonthly(period.from, period.to, kind === "monthly");
   const ledger = useLedgerPreview(period.from, period.to, kind === "transactions");
 
-  // Currencies: those of the workspace's accounts, base first. Nothing is converted
-  // unless the user picks the combined view, which needs rates they entered.
-  const currencies = useMemo(() => {
-    const others = new Set((accounts.data ?? []).map((a) => a.currency));
-    others.delete(base);
-    return [base, ...[...others].sort()];
-  }, [accounts.data, base]);
-  const ratedCurrencies = useMemo(() => [...ratesAsOf(rates.data ?? [], period.to).keys()].filter((c) => currencies.includes(c)), [rates.data, period.to, currencies]);
-  const canCombine = kind !== "transactions" && currencies.length > 1 && ratedCurrencies.length > 0;
-  const combined = curParam === "combined" && canCombine;
-  const single = currencies.includes(curParam) ? curParam : base;
-  const choice: CurrencyChoice = useMemo(() => (combined ? { mode: "combined", base } : { mode: "single", currency: single }), [combined, base, single]);
-
   const names = useMemo(
     () => ({
       accountName: (id: string | null) => (id ? (accountMap.get(id)?.name ?? "Unknown account") : ""),
-      accountCurrency: (id: string | null) => (id ? accountMap.get(id)?.currency : undefined),
       categoryName: (id: string | null) => (id ? (categoryMap.get(id)?.name ?? "Unknown category") : "Uncategorised"),
     }),
     [accountMap, categoryMap],
@@ -103,15 +82,15 @@ export function ReportsPage() {
     switch (kind) {
       case "profit_loss":
         if (!lines.data || (compare && !prevLines.data)) return null;
-        return buildProfitLoss({ ...common, business, lines: lines.data, previous: compare ? prevLines.data : undefined, choice, rates: rates.data ?? [] });
+        return buildProfitLoss({ ...common, business, lines: lines.data, previous: compare ? prevLines.data : undefined });
       case "cash_flow":
-        return activity.data ? buildCashFlow({ ...common, accounts: activity.data, choice, rates: rates.data ?? [] }) : null;
+        return activity.data ? buildCashFlow({ ...common, accounts: activity.data }) : null;
       case "monthly":
-        return monthly.data ? buildMonthly({ ...common, business, monthly: monthly.data, choice, rates: rates.data ?? [] }) : null;
+        return monthly.data ? buildMonthly({ ...common, business, monthly: monthly.data }) : null;
       case "transactions":
-        return ledger.data ? buildLedger({ ...common, baseCurrency: base, ledger: ledger.data.rows, total: ledger.data.total, ...names }) : null;
+        return ledger.data ? buildLedger({ ...common, ledger: ledger.data.rows, total: ledger.data.total, ...names }) : null;
     }
-  }, [kind, lines.data, prevLines.data, activity.data, monthly.data, ledger.data, rates.data, compare, choice, names, workspace.name, period.from, period.to, business, base]);
+  }, [kind, lines.data, prevLines.data, activity.data, monthly.data, ledger.data, compare, names, workspace.name, period.from, period.to, business]);
 
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
@@ -123,7 +102,7 @@ export function ReportsPage() {
       let full = doc;
       if (kind === "transactions") {
         const all = await fetchLedger(wsId, period.from, period.to);
-        full = buildLedger({ workspace: workspace.name, from: period.from, to: period.to, baseCurrency: base, ledger: all.rows, total: all.total, ...names });
+        full = buildLedger({ workspace: workspace.name, from: period.from, to: period.to, ledger: all.rows, total: all.total, ...names });
       }
       const { buildExport, deliverFile } = await import("./export");
       const file = await buildExport(full, format);
@@ -190,21 +169,6 @@ export function ReportsPage() {
           to={period.to}
           onCustomChange={(from, to) => set({ period: "custom", from, to })}
         />
-        {kind !== "transactions" && currencies.length > 1 && (
-          <Select size="sm" aria-label="Currency" value={choice.mode === "combined" ? "combined" : choice.currency} onChange={(e) => set({ cur: e.target.value === base ? null : e.target.value })}>
-            {currencies.map((c) => (
-              <option key={c} value={c}>
-                {c} only
-              </option>
-            ))}
-            {canCombine && <option value="combined">All in {base} (your rates)</option>}
-          </Select>
-        )}
-        {kind !== "transactions" && currencies.length > 1 && (
-          <Link to="/settings/exchange-rates" className="inline-flex h-10 items-center gap-1.5 px-1 text-[13px] font-medium text-brand-ink hover:underline">
-            <Coins className="size-4" /> Exchange rates
-          </Link>
-        )}
       </div>
 
       {kind === "profit_loss" && (
@@ -213,10 +177,10 @@ export function ReportsPage() {
         </div>
       )}
 
-      {kind === "monthly" && choice.mode === "single" && (
+      {kind === "monthly" && (
         <Suspense fallback={<Skeleton className="mb-4 h-72 w-full rounded-card" />}>
           <div className="mb-4">
-            <MonthlyChart from={period.from} to={period.to} currency={choice.currency} />
+            <MonthlyChart from={period.from} to={period.to} />
           </div>
         </Suspense>
       )}
@@ -244,9 +208,7 @@ export function ReportsPage() {
                   {doc.workspace} · {periodText(doc.from, doc.to)}
                 </p>
               </div>
-              {kind !== "transactions" && (
-                <p className="text-sm font-medium text-muted">{choice.mode === "combined" ? `All in ${base}, converted with your rates` : `Amounts in ${doc.currency}`}</p>
-              )}
+              <p className="text-sm font-medium text-muted">Amounts in RM</p>
             </div>
             <ReportTable doc={doc} />
             {doc.truncated && (
@@ -266,7 +228,7 @@ export function ReportsPage() {
         </Card>
       )}
 
-      <Dialog open={exportOpen} onClose={() => !exporting && setExportOpen(false)} title={`Export ${doc?.title.toLowerCase() ?? "report"}`} description={doc ? `${periodText(doc.from, doc.to)}${kind === "transactions" ? "" : ` · ${doc.currency}`}` : undefined}>
+      <Dialog open={exportOpen} onClose={() => !exporting && setExportOpen(false)} title={`Export ${doc?.title.toLowerCase() ?? "report"}`} description={doc ? `${periodText(doc.from, doc.to)} · RM` : undefined}>
         <div className="grid gap-2">
           {(
             [

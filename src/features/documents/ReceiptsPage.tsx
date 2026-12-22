@@ -38,7 +38,7 @@ function DocumentCard({ d, thumbUrl, onOpen }: { d: DocumentListRow; thumbUrl?: 
         <span className="block truncate text-sm font-semibold">{d.title || documentTypeLabel[d.doc_type ?? "receipt"]}</span>
         <span className="mt-0.5 flex items-center justify-between gap-2 text-[13px] text-muted">
           <span className="truncate">{d.document_date ? formatDate(d.document_date) : ""}</span>
-          {d.total != null && d.currency && <span className="shrink-0 font-medium text-fg tabular">{formatMoney(d.total, d.currency)}</span>}
+          {d.total != null && <span className="shrink-0 font-medium text-fg tabular">{formatMoney(d.total)}</span>}
         </span>
         <span className="mt-2 flex flex-wrap gap-1">
           {d.doc_type && d.doc_type !== "receipt" && <Badge>{documentTypeLabel[d.doc_type]}</Badge>}

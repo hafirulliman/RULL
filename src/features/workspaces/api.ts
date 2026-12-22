@@ -40,11 +40,10 @@ export function useCreateBusinessWorkspace() {
   const user = useUser();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { name: string; baseCurrency: string }) => {
+    mutationFn: async (input: { name: string }) => {
       const { data, error } = await getSupabase().rpc("create_workspace", {
         _name: input.name,
         _kind: "business",
-        _base_currency: input.baseCurrency,
       });
       if (error) throw error;
       return data as Workspace;

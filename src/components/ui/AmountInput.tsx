@@ -1,12 +1,11 @@
 import { useId } from "react";
 import { cn } from "@/lib/cn";
-import { currencySymbol } from "@/lib/money";
+import { CURRENCY_SYMBOL } from "@/lib/money";
 
-/** Large amount entry with currency prefix; decimal keypad on iPhone. */
+/** Large amount entry with an "RM" prefix; decimal keypad on iPhone. */
 export function AmountInput({
   value,
   onChange,
-  currency,
   label = "Amount",
   error,
   size = "lg",
@@ -15,7 +14,6 @@ export function AmountInput({
 }: {
   value: string;
   onChange: (v: string) => void;
-  currency: string;
   label?: string;
   error?: string | null;
   size?: "lg" | "md";
@@ -35,7 +33,7 @@ export function AmountInput({
           error ? "border-negative focus-within:ring-negative/15" : "border-border-strong focus-within:border-brand focus-within:ring-brand/15",
         )}
       >
-        <span className={cn("font-semibold text-muted", size === "lg" ? "text-xl" : "text-[15px]")}>{currencySymbol(currency)}</span>
+        <span className={cn("font-semibold text-muted", size === "lg" ? "text-xl" : "text-[15px]")}>{CURRENCY_SYMBOL}</span>
         <input
           id={id}
           inputMode={allowNegative ? "text" : "decimal"}
@@ -50,7 +48,6 @@ export function AmountInput({
             size === "lg" ? "text-[28px] tracking-tight" : "text-[15px]",
           )}
         />
-        <span className="text-xs font-medium text-subtle">{currency}</span>
       </div>
       {error && <p className="text-sm text-negative">{error}</p>}
     </div>

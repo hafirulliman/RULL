@@ -29,7 +29,6 @@ export type Database = {
           color: string | null;
           created_at: string;
           created_by: string | null;
-          currency: string;
           id: string;
           include_in_total: boolean;
           name: string;
@@ -46,7 +45,6 @@ export type Database = {
           color?: string | null;
           created_at?: string;
           created_by?: string | null;
-          currency: string;
           id?: string;
           include_in_total?: boolean;
           name: string;
@@ -62,7 +60,6 @@ export type Database = {
           color?: string | null;
           created_at?: string;
           created_by?: string | null;
-          currency?: string;
           id?: string;
           include_in_total?: boolean;
           name?: string;
@@ -290,7 +287,6 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
-          currency: string | null;
           doc_type: Database["public"]["Enums"]["document_type"];
           document_date: string;
           id: string;
@@ -304,7 +300,6 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
-          currency?: string | null;
           doc_type?: Database["public"]["Enums"]["document_type"];
           document_date?: string;
           id?: string;
@@ -317,7 +312,6 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
-          currency?: string | null;
           doc_type?: Database["public"]["Enums"]["document_type"];
           document_date?: string;
           id?: string;
@@ -330,51 +324,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "documents_workspace_id_fkey";
-            columns: ["workspace_id"];
-            isOneToOne: false;
-            referencedRelation: "workspaces";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      exchange_rates: {
-        Row: {
-          created_at: string;
-          created_by: string | null;
-          currency: string;
-          effective_date: string;
-          id: string;
-          note: string | null;
-          rate: number;
-          updated_at: string;
-          workspace_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          created_by?: string | null;
-          currency: string;
-          effective_date?: string;
-          id?: string;
-          note?: string | null;
-          rate: number;
-          updated_at?: string;
-          workspace_id: string;
-        };
-        Update: {
-          created_at?: string;
-          created_by?: string | null;
-          currency?: string;
-          effective_date?: string;
-          id?: string;
-          note?: string | null;
-          rate?: number;
-          updated_at?: string;
-          workspace_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "exchange_rates_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "workspaces";
@@ -425,7 +374,6 @@ export type Database = {
           paused: boolean;
           start_date: string;
           transfer_account_id: string | null;
-          transfer_amount: number | null;
           type: Database["public"]["Enums"]["transaction_type"];
           updated_at: string;
           workspace_id: string;
@@ -448,7 +396,6 @@ export type Database = {
           paused?: boolean;
           start_date: string;
           transfer_account_id?: string | null;
-          transfer_amount?: number | null;
           type: Database["public"]["Enums"]["transaction_type"];
           updated_at?: string;
           workspace_id: string;
@@ -470,7 +417,6 @@ export type Database = {
           paused?: boolean;
           start_date?: string;
           transfer_account_id?: string | null;
-          transfer_amount?: number | null;
           type?: Database["public"]["Enums"]["transaction_type"];
           updated_at?: string;
           workspace_id?: string;
@@ -956,7 +902,6 @@ export type Database = {
           category_id: string | null;
           created_at: string;
           created_by: string | null;
-          currency: string;
           date: string;
           description: string;
           id: string;
@@ -964,7 +909,6 @@ export type Database = {
           occurrence_date: string | null;
           recurring_id: string | null;
           transfer_account_id: string | null;
-          transfer_amount: number | null;
           type: Database["public"]["Enums"]["transaction_type"];
           updated_at: string;
           workspace_id: string;
@@ -976,7 +920,6 @@ export type Database = {
           category_id?: string | null;
           created_at?: string;
           created_by?: string | null;
-          currency: string;
           date: string;
           description: string;
           id?: string;
@@ -984,7 +927,6 @@ export type Database = {
           occurrence_date?: string | null;
           recurring_id?: string | null;
           transfer_account_id?: string | null;
-          transfer_amount?: number | null;
           type: Database["public"]["Enums"]["transaction_type"];
           updated_at?: string;
           workspace_id: string;
@@ -995,7 +937,6 @@ export type Database = {
           category_id?: string | null;
           created_at?: string;
           created_by?: string | null;
-          currency?: string;
           date?: string;
           description?: string;
           id?: string;
@@ -1003,7 +944,6 @@ export type Database = {
           occurrence_date?: string | null;
           recurring_id?: string | null;
           transfer_account_id?: string | null;
-          transfer_amount?: number | null;
           type?: Database["public"]["Enums"]["transaction_type"];
           updated_at?: string;
           workspace_id?: string;
@@ -1063,7 +1003,6 @@ export type Database = {
       user_preferences: {
         Row: {
           created_at: string;
-          default_currency: string;
           last_workspace_id: string | null;
           locale: string;
           notifications: NonNullable<Json>;
@@ -1074,7 +1013,6 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          default_currency?: string;
           last_workspace_id?: string | null;
           locale?: string;
           notifications?: NonNullable<Json>;
@@ -1084,7 +1022,6 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          default_currency?: string;
           last_workspace_id?: string | null;
           locale?: string;
           notifications?: NonNullable<Json>;
@@ -1137,7 +1074,6 @@ export type Database = {
       };
       workspaces: {
         Row: {
-          base_currency: string;
           created_at: string;
           id: string;
           kind: Database["public"]["Enums"]["workspace_kind"];
@@ -1147,7 +1083,6 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          base_currency?: string;
           created_at?: string;
           id?: string;
           kind: Database["public"]["Enums"]["workspace_kind"];
@@ -1156,7 +1091,6 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          base_currency?: string;
           created_at?: string;
           id?: string;
           kind?: Database["public"]["Enums"]["workspace_kind"];
@@ -1172,7 +1106,6 @@ export type Database = {
         Row: {
           account_id: string;
           balance: number | null;
-          currency: string;
           opening_balance: number;
           transaction_count: number;
           workspace_id: string;
@@ -1206,7 +1139,6 @@ export type Database = {
           cover_thumb_path: string | null;
           created_at: string;
           created_by: string | null;
-          currency: string | null;
           doc_type: Database["public"]["Enums"]["document_type"];
           document_date: string;
           file_count: number;
@@ -1241,7 +1173,6 @@ export type Database = {
           category_id: string;
           category_name: string;
           color: string;
-          currency: string;
           icon: string;
           percent: number;
           remaining: number;
@@ -1258,7 +1189,6 @@ export type Database = {
         Returns: {
           category_id: string;
           color: string;
-          currency: string;
           icon: string;
           name: string;
           total: number;
@@ -1266,13 +1196,8 @@ export type Database = {
         }[];
       };
       create_workspace: {
-        Args: {
-          _base_currency?: string;
-          _kind?: Database["public"]["Enums"]["workspace_kind"];
-          _name: string;
-        };
+        Args: { _kind?: Database["public"]["Enums"]["workspace_kind"]; _name: string };
         Returns: {
-          base_currency: string;
           created_at: string;
           id: string;
           kind: Database["public"]["Enums"]["workspace_kind"];
@@ -1300,7 +1225,6 @@ export type Database = {
       monthly_totals: {
         Args: { _from: string; _to: string; _workspace_id: string };
         Returns: {
-          currency: string;
           expense: number;
           income: number;
           month: string;
@@ -1309,7 +1233,6 @@ export type Database = {
       period_summary: {
         Args: { _from: string; _to: string; _workspace_id: string };
         Returns: {
-          currency: string;
           expense: number;
           income: number;
           net: number;
@@ -1334,7 +1257,6 @@ export type Database = {
           account_id: string;
           archived: boolean;
           closing: number;
-          currency: string;
           money_in: number;
           money_out: number;
           name: string;
@@ -1350,7 +1272,6 @@ export type Database = {
         Returns: {
           category_id: string;
           color: string;
-          currency: string;
           icon: string;
           name: string;
           total: number;

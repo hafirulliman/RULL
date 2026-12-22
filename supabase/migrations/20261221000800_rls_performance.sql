@@ -104,19 +104,6 @@ alter policy documents_update on public.documents
   using ((workspace_id in (select private.editable_workspace_ids())))
   with check ((workspace_id in (select private.editable_workspace_ids())));
 
-alter policy exchange_rates_delete on public.exchange_rates
-  using ((workspace_id in (select private.editable_workspace_ids())));
-
-alter policy exchange_rates_insert on public.exchange_rates
-  with check ((workspace_id in (select private.editable_workspace_ids())));
-
-alter policy exchange_rates_select on public.exchange_rates
-  using ((workspace_id in (select private.member_workspace_ids())));
-
-alter policy exchange_rates_update on public.exchange_rates
-  using ((workspace_id in (select private.editable_workspace_ids())))
-  with check ((workspace_id in (select private.editable_workspace_ids())));
-
 alter policy recurring_transactions_delete on public.recurring_transactions
   using ((workspace_id in (select private.editable_workspace_ids())));
 

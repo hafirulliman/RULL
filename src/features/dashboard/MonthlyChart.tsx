@@ -21,7 +21,7 @@ const SERIES = [
   { key: "expense", label: "Expenses", color: "var(--color-chart-expense)" },
 ] as const;
 
-function ChartTooltip({ active, payload, currency }: TooltipContentProps & { currency: string }) {
+function ChartTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload as Row;
   const net = fromUnits(toUnits(row.incomeExact) - toUnits(row.expenseExact));
@@ -34,40 +34,39 @@ function ChartTooltip({ active, payload, currency }: TooltipContentProps & { cur
             <span className="size-2.5 rounded-sm" style={{ background: s.color }} />
             {s.label}
           </span>
-          <span className="font-medium tabular">{formatMoney(s.key === "income" ? row.incomeExact : row.expenseExact, currency)}</span>
+          <span className="font-medium tabular">{formatMoney(s.key === "income" ? row.incomeExact : row.expenseExact)}</span>
         </p>
       ))}
       <p className="mt-1.5 flex justify-between gap-4 border-t border-border pt-1.5">
         <span className="text-muted">Net</span>
-        <span className="font-semibold tabular">{formatMoney(net, currency, { sign: "always" })}</span>
+        <span className="font-semibold tabular">{formatMoney(net, { sign: "always" })}</span>
       </p>
     </div>
   );
 }
 
-/** Income vs expenses per month, base currency only (other currencies are never converted). */
-export function MonthlyChart({ from, to, currency }: { from: string; to: string; currency: string }) {
+/** Income vs expenses per month (RM). */
+export function MonthlyChart({ from, to }: { from: string; to: string }) {
   const q = useMonthlyTotals(from, to);
   const [table, setTable] = useState(false);
 
   const rows: Row[] = useMemo(() => {
-    const data = (q.data ?? []).filter((r) => r.currency === currency);
+    const data = q.data ?? [];
     return monthsBetween(from, to).map((month) => {
       const hits = data.filter((r) => r.month.slice(0, 7) === month.slice(0, 7));
       const incomeExact = sumAmounts(hits.map((h) => h.income));
       const expenseExact = sumAmounts(hits.map((h) => h.expense));
       return { month, incomeExact, expenseExact, income: Number(incomeExact), expense: Number(expenseExact) };
     });
-  }, [q.data, from, to, currency]);
+  }, [q.data, from, to]);
 
-  const otherCurrencies = [...new Set((q.data ?? []).map((r) => r.currency).filter((c) => c !== currency))];
   const empty = rows.every((r) => r.income === 0 && r.expense === 0);
 
   return (
     <Card className="pb-4">
       <CardHeader
         title="Income vs expenses"
-        description={`${formatMonthShort(from)} – ${formatMonthLong(to)} · ${currency}`}
+        description={`${formatMonthShort(from)} – ${formatMonthLong(to)} · RM`}
         action={
           <button
             type="button"
@@ -105,10 +104,10 @@ export function MonthlyChart({ from, to, currency }: { from: string; to: string;
               {rows.map((r) => (
                 <tr key={r.month} className="border-b border-border last:border-0">
                   <td className="py-2">{formatMonthLong(r.month)}</td>
-                  <td className="py-2 text-right">{formatMoney(r.incomeExact, currency)}</td>
-                  <td className="py-2 text-right">{formatMoney(r.expenseExact, currency)}</td>
+                  <td className="py-2 text-right">{formatMoney(r.incomeExact)}</td>
+                  <td className="py-2 text-right">{formatMoney(r.expenseExact)}</td>
                   <td className="py-2 text-right font-medium">
-                    {formatMoney(fromUnits(toUnits(r.incomeExact) - toUnits(r.expenseExact)), currency, { sign: "always" })}
+                    {formatMoney(fromUnits(toUnits(r.incomeExact) - toUnits(r.expenseExact)), { sign: "always" })}
                   </td>
                 </tr>
               ))}
@@ -116,7 +115,7 @@ export function MonthlyChart({ from, to, currency }: { from: string; to: string;
           </table>
         </div>
       ) : (
-        <div className={cn("relative mt-2 h-60 px-2", empty && "opacity-60")} role="img" aria-label={`Income and expenses by month in ${currency}. Use the Table button for exact figures.`}>
+        <div className={cn("relative mt-2 h-60 px-2", empty && "opacity-60")} role="img" aria-label="Income and expenses by month in RM. Use the Table button for exact figures.">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} barGap={2} barCategoryGap="28%" margin={{ top: 12, right: 12, bottom: 0, left: 4 }}>
               <CartesianGrid vertical={false} stroke="var(--color-chart-grid)" />
@@ -130,7 +129,7 @@ export function MonthlyChart({ from, to, currency }: { from: string; to: string;
                 minTickGap={8}
               />
               <YAxis
-                tickFormatter={(v: number) => formatMoney(v, currency, { compact: true })}
+                tickFormatter={(v: number) => formatMoney(v, { compact: true })}
                 tickLine={false}
                 axisLine={false}
                 width={64}
@@ -138,7 +137,7 @@ export function MonthlyChart({ from, to, currency }: { from: string; to: string;
               />
               <Tooltip
                 cursor={{ fill: "var(--color-surface)", stroke: "none" }}
-                content={(p) => <ChartTooltip {...(p as TooltipContentProps)} currency={currency} />}
+                content={(p) => <ChartTooltip {...(p as TooltipContentProps)} />}
                 isAnimationActive={false}
               />
               {SERIES.map((s) => (
@@ -148,11 +147,6 @@ export function MonthlyChart({ from, to, currency }: { from: string; to: string;
           </ResponsiveContainer>
           {empty && <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted">No income or expenses in these months yet</p>}
         </div>
-      )}
-      {otherCurrencies.length > 0 && (
-        <p className="px-5 pt-3 text-xs text-muted">
-          Only {currency} is charted. Activity in {otherCurrencies.join(", ")} isn't converted or included.
-        </p>
       )}
     </Card>
   );

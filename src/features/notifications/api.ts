@@ -58,7 +58,7 @@ export function useReminders(): { reminders: Reminder[]; loading: boolean } {
       queryFn: async (): Promise<RecurringInput[]> => {
         const { data, error } = await getSupabase()
           .from("recurring_transactions")
-          .select("id, workspace_id, description, amount, next_due_date, paused, account:accounts!recurring_transactions_account_id_workspace_id_fkey(currency)")
+          .select("id, workspace_id, description, amount, next_due_date, paused")
           .eq("workspace_id", m.workspace.id)
           .eq("paused", false)
           .not("next_due_date", "is", null);
@@ -68,7 +68,7 @@ export function useReminders(): { reminders: Reminder[]; loading: boolean } {
           workspaceId: r.workspace_id,
           workspaceName: m.workspace.name,
           description: r.description,
-          amountText: formatMoney(r.amount, r.account?.currency ?? m.workspace.base_currency),
+          amountText: formatMoney(r.amount),
           nextDueDate: r.next_due_date,
           paused: r.paused,
         }));
@@ -91,8 +91,8 @@ export function useReminders(): { reminders: Reminder[]; loading: boolean } {
           categoryName: b.category_name,
           percent: Number(b.percent),
           alertPercent: b.alert_percent,
-          spentText: formatMoney(b.spent, b.currency),
-          amountText: formatMoney(b.amount, b.currency),
+          spentText: formatMoney(b.spent),
+          amountText: formatMoney(b.amount),
         }));
       },
     })),

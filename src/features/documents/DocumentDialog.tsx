@@ -10,7 +10,6 @@ import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Textarea } from "@/components/ui/Textarea";
-import { CURRENCIES } from "@/lib/currency";
 import { addDaysISO, formatDate } from "@/lib/dates";
 import { financeError, friendlyError } from "@/lib/errors";
 import { MAX_FILES_PER_DOCUMENT } from "@/lib/files";
@@ -39,13 +38,12 @@ import { DocThumb, FilePickButtons, FileViewer } from "./components";
 import { reportUpload } from "./report";
 
 function DetailsForm({ doc }: { doc: DocumentDetail }) {
-  const { canEdit, workspace } = useWs();
+  const { canEdit } = useWs();
   const save = useSaveDocument();
   const [type, setType] = useState<DocumentType>(doc.doc_type);
   const [title, setTitle] = useState(doc.title ?? "");
   const [date, setDate] = useState(doc.document_date);
-  const [currency, setCurrency] = useState(doc.currency ?? workspace.base_currency);
-  const [total, setTotal] = useState(doc.total != null ? amountToInput(doc.total, currency) : "");
+  const [total, setTotal] = useState(doc.total != null ? amountToInput(doc.total) : "");
   const [notes, setNotes] = useState(doc.notes ?? "");
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +51,7 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
     e.preventDefault();
     let totalValue: string | null = null;
     if (total.trim()) {
-      const p = parseAmountInput(total, currency, { allowZero: true });
+      const p = parseAmountInput(total, { allowZero: true });
       if (!p.ok) return setError(p.error);
       totalValue = p.value;
     }
@@ -67,7 +65,6 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
           title: title.trim() || null,
           document_date: date,
           total: totalValue as unknown as number | null,
-          currency: totalValue ? currency : null,
           notes: notes.trim() || null,
         },
       });
@@ -97,16 +94,7 @@ function DetailsForm({ doc }: { doc: DocumentDetail }) {
         placeholder={type === "tax" ? "e.g. EA form 2026" : "e.g. Tesco, TNB, Shopee"}
         disabled={!canEdit}
       />
-      <div className="grid grid-cols-[1fr_110px] gap-3">
-        <AmountInput size="md" label="Total (optional)" value={total} onChange={setTotal} currency={currency} />
-        <Select label="Currency" value={currency} onChange={(e) => setCurrency(e.target.value)} disabled={!canEdit}>
-          {CURRENCIES.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.code}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <AmountInput size="md" label="Total (optional)" value={total} onChange={setTotal} />
       <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Optional" disabled={!canEdit} />
       {error && (
         <p role="alert" className="rounded-xl bg-negative-soft px-3.5 py-2.5 text-sm text-negative">

@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(58);
+select plan(60);
 
 insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'a@t.test', '{}'),
@@ -35,17 +35,17 @@ insert into ctx select 'biz', (public.create_workspace('A Biz')).id;
 select ok((select count(*) from categories where workspace_id = pg_temp.c('biz') and treatment = 'owner_drawing') = 1,
           'business workspace gets an Owner Drawings category');
 
-insert into accounts (workspace_id, name, type, currency, opening_balance)
-values (pg_temp.c('a_ws'), 'Maybank', 'bank', 'MYR', 1000.00);
+insert into accounts (workspace_id, name, type, opening_balance)
+values (pg_temp.c('a_ws'), 'Maybank', 'bank', 1000.00);
 insert into ctx select 'bank', id from accounts where name = 'Maybank';
-insert into accounts (workspace_id, name, type, currency, opening_balance)
-values (pg_temp.c('a_ws'), 'Cash', 'cash', 'MYR', 0);
+insert into accounts (workspace_id, name, type, opening_balance)
+values (pg_temp.c('a_ws'), 'Cash', 'cash', 0);
 insert into ctx select 'cash', id from accounts where name = 'Cash';
-insert into accounts (workspace_id, name, type, currency, opening_balance)
-values (pg_temp.c('a_ws'), 'Won wallet', 'ewallet', 'KRW', 0);
-insert into ctx select 'krw', id from accounts where name = 'Won wallet';
-insert into accounts (workspace_id, name, type, currency, opening_balance)
-values (pg_temp.c('biz'), 'Biz bank', 'bank', 'MYR', 5000);
+insert into accounts (workspace_id, name, type, opening_balance)
+values (pg_temp.c('a_ws'), 'TNG wallet', 'ewallet', 0);
+insert into ctx select 'wallet', id from accounts where name = 'TNG wallet';
+insert into accounts (workspace_id, name, type, opening_balance)
+values (pg_temp.c('biz'), 'Biz bank', 'bank', 5000);
 insert into ctx select 'bizbank', id from accounts where name = 'Biz bank';
 
 insert into ctx select 'salary', id from categories where workspace_id = pg_temp.c('a_ws') and name = 'Salary';
@@ -57,88 +57,79 @@ insert into ctx select 'rent', id from categories where workspace_id = pg_temp.c
 
 -- Transactions --------------------------------------------------------------
 select lives_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'income', pg_temp.c('bank'), pg_temp.c('salary'), 5000.00, 'USD', '2026-11-25', 'Salary')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'income', pg_temp.c('bank'), pg_temp.c('salary'), 5000.00, '2026-11-25', 'Salary')
 $$, 'A records income');
-select is((select currency::text from transactions where description = 'Salary'), 'MYR',
-          'currency comes from the account, not the client');
 
-insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 12.30, 'MYR', '2026-11-26', 'Lunch'),
-       (pg_temp.c('a_ws'), 'expense', pg_temp.c('cash'), pg_temp.c('food'), 7.70, 'MYR', '2026-11-27', 'Kopi');
+insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 12.30, '2026-11-26', 'Lunch'),
+       (pg_temp.c('a_ws'), 'expense', pg_temp.c('cash'), pg_temp.c('food'), 7.70, '2026-11-27', 'Kopi');
 
 select lives_ok($$
-  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'transfer', pg_temp.c('bank'), pg_temp.c('cash'), 200, 'MYR', '2026-11-28', 'ATM')
-$$, 'A records a same-currency transfer');
-select is((select transfer_amount from transactions where description = 'ATM'), 200.0000::numeric,
-          'same-currency transfer: received amount = sent amount');
-
-select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'transfer', pg_temp.c('bank'), pg_temp.c('krw'), 100, 'MYR', '2026-11-28', 'FX')
-$$, '23514', null, 'cross-currency transfer requires the received amount');
+  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'transfer', pg_temp.c('bank'), pg_temp.c('cash'), 200, '2026-11-28', 'ATM')
+$$, 'A records a transfer');
 select lives_ok($$
-  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, transfer_amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'transfer', pg_temp.c('bank'), pg_temp.c('krw'), 100, 31000, 'MYR', '2026-11-29', 'FX')
-$$, 'cross-currency transfer with both amounts entered');
+  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'transfer', pg_temp.c('bank'), pg_temp.c('wallet'), 100, '2026-11-29', 'Top up')
+$$, 'A tops up the e-wallet');
 
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'transfer', pg_temp.c('bank'), pg_temp.c('bank'), 5, 'MYR', '2026-11-28', 'self')
+  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'transfer', pg_temp.c('bank'), pg_temp.c('bank'), 5, '2026-11-28', 'self')
 $$, '23514', null, 'transfer to the same account is rejected');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('salary'), 5, 'MYR', '2026-11-28', 'wrong')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('salary'), 5, '2026-11-28', 'wrong')
 $$, '23514', null, 'expense with an income category is rejected');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), -5, 'MYR', '2026-11-28', 'neg')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), -5, '2026-11-28', 'neg')
 $$, '23514', null, 'negative amount is rejected');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 0, 'MYR', '2026-11-28', 'zero')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 0, '2026-11-28', 'zero')
 $$, '23514', null, 'zero amount is rejected');
 
 -- Cross-workspace references are impossible (composite FKs).
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bizbank'), pg_temp.c('food'), 1, 'MYR', '2026-11-28', 'x')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bizbank'), pg_temp.c('food'), 1, '2026-11-28', 'x')
 $$, '23503', null, 'personal transaction cannot use a business account');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('food'), 1, 'MYR', '2026-11-28', 'x')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('food'), 1, '2026-11-28', 'x')
 $$, '23503', null, 'business transaction cannot use a personal category');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, currency, date, description)
-  values (pg_temp.c('biz'), 'transfer', pg_temp.c('bizbank'), pg_temp.c('bank'), 1, 'MYR', '2026-11-28', 'x')
+  insert into transactions (workspace_id, type, account_id, transfer_account_id, amount, date, description)
+  values (pg_temp.c('biz'), 'transfer', pg_temp.c('bizbank'), pg_temp.c('bank'), 1, '2026-11-28', 'x')
 $$, '23503', null, 'transfer cannot cross workspaces');
 
 -- Balances ------------------------------------------------------------------
--- bank: 1000 + 5000 - 12.30 - 200 - 100 = 5687.70 ; cash: -7.70 + 200 = 192.30 ; krw: 31000
+-- bank: 1000 + 5000 - 12.30 - 200 - 100 = 5687.70 ; cash: -7.70 + 200 = 192.30 ; wallet: 100
 select is((select balance from account_balances where account_id = pg_temp.c('bank')), 5687.7000::numeric,
           'bank balance = opening + income - expense - transfers out');
 select is((select balance from account_balances where account_id = pg_temp.c('cash')), 192.3000::numeric,
           'cash balance includes transfer in');
-select is((select balance from account_balances where account_id = pg_temp.c('krw')), 31000.0000::numeric,
-          'KRW wallet receives the entered KRW amount');
+select is((select balance from account_balances where account_id = pg_temp.c('wallet')), 100.0000::numeric,
+          'e-wallet receives the transferred amount');
 
 -- Summaries: transfers never counted ----------------------------------------
-select is((select income from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30') where currency = 'MYR'),
+select is((select income from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30')),
           5000.0000::numeric, 'income excludes transfers');
-select is((select expense from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30') where currency = 'MYR'),
+select is((select expense from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30')),
           20.0000::numeric, 'expenses exclude transfers');
-select is((select net from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30') where currency = 'MYR'),
+select is((select net from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30')),
           4980.0000::numeric, 'net savings');
-select is((select count(*)::int from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30') where currency = 'KRW'),
-          0, 'KRW transfer creates no KRW income');
+select is((select count(*)::int from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30')),
+          1, 'one summary row (RM only)');
 
 -- Owner drawings: not a business expense, not personal income ---------------
-insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-values (pg_temp.c('biz'), 'income', pg_temp.c('bizbank'), pg_temp.c('sales'), 3000, 'MYR', '2026-11-10', 'Sale'),
-       (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('rent'), 800, 'MYR', '2026-11-11', 'Rent'),
-       (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('drawings'), 1000, 'MYR', '2026-11-12', 'Drawings'),
-       (pg_temp.c('a_ws'), 'income', pg_temp.c('bank'), pg_temp.c('frombiz'), 1000, 'MYR', '2026-11-12', 'From biz');
+insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+values (pg_temp.c('biz'), 'income', pg_temp.c('bizbank'), pg_temp.c('sales'), 3000, '2026-11-10', 'Sale'),
+       (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('rent'), 800, '2026-11-11', 'Rent'),
+       (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('drawings'), 1000, '2026-11-12', 'Drawings'),
+       (pg_temp.c('a_ws'), 'income', pg_temp.c('bank'), pg_temp.c('frombiz'), 1000, '2026-11-12', 'From biz');
 
 select is((select expense from period_summary(pg_temp.c('biz'), '2026-11-01', '2026-11-30')), 800.0000::numeric,
           'owner drawings are not a business expense');
@@ -146,7 +137,7 @@ select is((select owner_drawings from period_summary(pg_temp.c('biz'), '2026-11-
           'owner drawings reported separately');
 select is((select net from period_summary(pg_temp.c('biz'), '2026-11-01', '2026-11-30')), 2200.0000::numeric,
           'business profit = sales - rent');
-select is((select income from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30') where currency = 'MYR'),
+select is((select income from period_summary(pg_temp.c('a_ws'), '2026-11-01', '2026-11-30')),
           5000.0000::numeric, 'money received from the business is not personal income');
 select is((select balance from account_balances where account_id = pg_temp.c('bizbank')), 6200.0000::numeric,
           'drawings still reduce the business bank balance');
@@ -156,15 +147,21 @@ select is((select total from category_totals(pg_temp.c('a_ws'), '2026-11-01', '2
 select is((select expense from monthly_totals(pg_temp.c('biz'), '2026-01-01', '2026-12-31') where month = '2026-11-01'),
           800.0000::numeric, 'monthly totals exclude drawings');
 
--- Account currency locked once used; delete restricted; archive blocks new txns
-select throws_ok($$ update accounts set currency = 'SGD' where id = pg_temp.c('bank') $$, '23514', null,
-                 'account currency cannot change after use');
+-- RM only: no currency columns, no exchange rates --------------------------
+select hasnt_column('public', 'accounts', 'currency', 'accounts have no currency (RM only)');
+select hasnt_column('public', 'transactions', 'currency', 'transactions have no currency (RM only)');
+select hasnt_column('public', 'transactions', 'transfer_amount', 'transfers have one amount (no conversion)');
+select hasnt_column('public', 'workspaces', 'base_currency', 'workspaces have no base currency');
+select hasnt_table('public', 'exchange_rates', 'there is no exchange-rate table');
+select hasnt_column('public', 'documents', 'currency', 'receipt totals have no currency (RM only)');
+
+-- Delete restricted; archive blocks new txns
 select throws_ok($$ delete from accounts where id = pg_temp.c('bank') $$, '23503', null,
                  'account with history cannot be deleted');
 update accounts set archived_at = now() where id = pg_temp.c('cash');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('cash'), pg_temp.c('food'), 1, 'MYR', '2026-11-28', 'x')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('cash'), pg_temp.c('food'), 1, '2026-11-28', 'x')
 $$, '23514', 'this account is archived', 'archived account accepts no new transactions');
 select is((select balance from account_balances where account_id = pg_temp.c('cash')), 192.3000::numeric,
           'archived account keeps its history and balance');
@@ -197,8 +194,8 @@ select is(array(select date from transactions where recurring_id = pg_temp.c('re
           'month-end schedule does not drift (Feb 28 then back to 31)');
 select is(post_recurring(pg_temp.c('rec'), '2026-04-30'), 0, 'posting again creates no duplicates');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description, recurring_id, occurrence_date)
-  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 50, 'MYR', '2026-03-31', 'dup', pg_temp.c('rec'), '2026-03-31')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description, recurring_id, occurrence_date)
+  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 50, '2026-03-31', 'dup', pg_temp.c('rec'), '2026-03-31')
 $$, '23505', null, 'the same occurrence can never be inserted twice');
 select is(skip_recurring(pg_temp.c('rec')), '2026-06-30'::date, 'skip moves to the following occurrence');
 
@@ -221,17 +218,18 @@ select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-0000000
 select is((select count(*)::int from transactions), 0, 'B sees none of A''s transactions');
 select is((select count(*)::int from account_balances where account_id = pg_temp.c('bank')), 0,
           'B cannot read A''s balances');
-select is((select count(*)::int from period_summary(pg_temp.c('a_ws'), '2000-01-01', '2100-01-01')), 0,
-          'B gets an empty summary for A''s workspace');
+select is((select row(income, expense, owner_drawings, owner_contributions, transaction_count)::text
+           from period_summary(pg_temp.c('a_ws'), '2000-01-01', '2100-01-01')), '(0,0,0,0,0)',
+          'B gets only zeros for A''s workspace (sees none of A''s transactions)');
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 1, 'MYR', '2026-11-28', 'x')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'expense', pg_temp.c('bank'), pg_temp.c('food'), 1, '2026-11-28', 'x')
 $$, '23503', 'account not found', 'B cannot write into A''s workspace (A''s account is invisible to B)');
-insert into accounts (workspace_id, name, type, currency) values (pg_temp.c('b_ws'), 'B bank', 'bank', 'MYR');
+insert into accounts (workspace_id, name, type) values (pg_temp.c('b_ws'), 'B bank', 'bank');
 insert into ctx select 'bbank', id from accounts where name = 'B bank';
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, amount, currency, date, description)
-  values (pg_temp.c('a_ws'), 'income', pg_temp.c('bbank'), 1, 'MYR', '2026-11-28', 'x')
+  insert into transactions (workspace_id, type, account_id, amount, date, description)
+  values (pg_temp.c('a_ws'), 'income', pg_temp.c('bbank'), 1, '2026-11-28', 'x')
 $$, '42501', null, 'B cannot insert into A''s workspace even with a valid own account (RLS)');
 select throws_ok($$ select post_recurring(pg_temp.c('rec')) $$, 'P0002', null,
                  'B cannot post A''s recurring transaction (not visible)');
@@ -243,8 +241,8 @@ values (pg_temp.c('biz'), 'bbbbbbbb-0000-0000-0000-00000000000b', 'viewer');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-00000000000b","role":"authenticated"}', true);
 select throws_ok($$
-  insert into transactions (workspace_id, type, account_id, category_id, amount, currency, date, description)
-  values (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('rent'), 1, 'MYR', '2026-11-28', 'x')
+  insert into transactions (workspace_id, type, account_id, category_id, amount, date, description)
+  values (pg_temp.c('biz'), 'expense', pg_temp.c('bizbank'), pg_temp.c('rent'), 1, '2026-11-28', 'x')
 $$, '42501', null, 'a viewer cannot create transactions');
 
 -- Deleting a whole workspace (as the database owner, e.g. during account

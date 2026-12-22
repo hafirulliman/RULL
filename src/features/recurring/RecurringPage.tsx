@@ -30,13 +30,11 @@ export function DueBadge({ r }: { r: Recurring }) {
 }
 
 export function RecurringItem({ r, onEdit, compact }: { r: Recurring; onEdit?: () => void; compact?: boolean }) {
-  const { accountMap, categoryMap } = useLookups();
+  const { categoryMap } = useLookups();
   const { canEdit } = useWs();
   const action = useRecurringAction();
   const cat = r.category_id ? categoryMap.get(r.category_id) : undefined;
-  const acc = accountMap.get(r.account_id);
   const due = !r.paused && r.next_due_date && daysUntil(r.next_due_date) <= 0;
-  const currency = acc?.currency ?? "MYR";
 
   async function run(kind: "post" | "skip") {
     try {
@@ -62,7 +60,7 @@ export function RecurringItem({ r, onEdit, compact }: { r: Recurring; onEdit?: (
           </span>
         </span>
         <span className={cn("shrink-0 text-[15px] font-semibold tabular", r.type === "income" && "text-positive")}>
-          {formatMoney(r.type === "expense" ? -r.amount : r.amount, currency, { sign: r.type === "income" ? "always" : "auto" })}
+          {formatMoney(r.type === "expense" ? -r.amount : r.amount, { sign: r.type === "income" ? "always" : "auto" })}
         </span>
       </button>
       {due && canEdit && (

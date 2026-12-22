@@ -46,7 +46,6 @@ export function useAccounts() {
 export interface AccountInput {
   name: string;
   type: AccountType;
-  currency: string;
   opening_balance: string;
   opening_date: string;
   include_in_total: boolean;

@@ -6,10 +6,8 @@
 -- Money rules:
 --   * numeric(19,4): exact decimals, never floating point.
 --   * Amounts are always stored POSITIVE. The transaction type gives direction.
---   * A transaction's currency is always its account's currency (set by the
---     database, not trusted from the client).
---   * Nothing is ever converted between currencies automatically. A transfer
---     between accounts in different currencies records BOTH amounts as entered.
+--   * Ringgit Malaysia (RM) only. There are no other currencies and no
+--     exchange rates anywhere in RULL.
 --
 -- Integrity rules:
 --   * Composite foreign keys (id, workspace_id) guarantee that a transaction
@@ -118,7 +116,6 @@ create table public.accounts (
   workspace_id     uuid not null references public.workspaces (id) on delete cascade,
   name             text not null check (char_length(btrim(name)) between 1 and 80),
   type             public.account_type not null,
-  currency         char(3) not null check (currency ~ '^[A-Z]{3}$'),
   -- Signed: negative means money owed (e.g. a credit card or loan balance).
   opening_balance  numeric(19, 4) not null default 0,
   opening_date     date not null default current_date,
@@ -142,25 +139,6 @@ create trigger accounts_prevent_workspace_change before update on public.account
   for each row execute function private.prevent_workspace_change();
 create trigger accounts_stamp_created_by before insert or update on public.accounts
   for each row execute function private.stamp_created_by();
-
--- An account's currency is fixed once it has transactions (history would
--- otherwise silently change meaning).
-create or replace function private.accounts_guard_currency()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if new.currency is distinct from old.currency and exists (
-    select 1 from public.transactions t
-    where t.account_id = old.id or t.transfer_account_id = old.id
-  ) then
-    raise exception 'the currency of an account with transactions cannot be changed'
-      using errcode = 'check_violation';
-  end if;
-  return new;
-end;
-$$;
 
 -- -----------------------------------------------------------------------------
 -- categories
@@ -238,7 +216,6 @@ create table public.recurring_transactions (
   transfer_account_id  uuid,
   category_id          uuid,
   amount               numeric(19, 4) not null check (amount > 0),
-  transfer_amount      numeric(19, 4) check (transfer_amount is null or transfer_amount > 0),
   description          text not null check (char_length(btrim(description)) between 1 and 200),
   notes                text check (notes is null or char_length(notes) <= 2000),
   frequency            public.recurrence_frequency not null,
@@ -260,7 +237,7 @@ create table public.recurring_transactions (
   check (end_date is null or end_date >= start_date),
   check (
     (type = 'transfer' and transfer_account_id is not null and transfer_account_id <> account_id and category_id is null)
-    or (type <> 'transfer' and transfer_account_id is null and transfer_amount is null)
+    or (type <> 'transfer' and transfer_account_id is null)
   )
 );
 
@@ -307,11 +284,6 @@ create table public.transactions (
   transfer_account_id  uuid,
   category_id          uuid,
   amount               numeric(19, 4) not null check (amount > 0),
-  -- Set by trigger from the account. Never trusted from the client.
-  currency             char(3) not null check (currency ~ '^[A-Z]{3}$'),
-  -- Transfers: amount that arrives in the destination account (equals
-  -- `amount` when both accounts share a currency).
-  transfer_amount      numeric(19, 4) check (transfer_amount is null or transfer_amount > 0),
   date                 date not null,
   description          text not null check (char_length(btrim(description)) between 1 and 200),
   notes                text check (notes is null or char_length(notes) <= 2000),
@@ -330,8 +302,8 @@ create table public.transactions (
     on delete set null (recurring_id),
   check (
     (type = 'transfer' and transfer_account_id is not null and transfer_account_id <> account_id
-       and category_id is null and transfer_amount is not null)
-    or (type <> 'transfer' and transfer_account_id is null and transfer_amount is null)
+       and category_id is null)
+    or (type <> 'transfer' and transfer_account_id is null)
   ),
   check (date between date '1970-01-01' and date '2200-12-31')
 );
@@ -379,10 +351,6 @@ begin
     raise exception 'this account is archived' using errcode = 'check_violation';
   end if;
 
-  if tg_table_name = 'transactions' then
-    new.currency := _src.currency;
-  end if;
-
   if new.type = 'transfer' then
     select * into _dst from public.accounts a where a.id = new.transfer_account_id;
     if not found then
@@ -390,12 +358,6 @@ begin
     end if;
     if _is_new_account and _dst.archived_at is not null then
       raise exception 'the destination account is archived' using errcode = 'check_violation';
-    end if;
-    if _dst.currency = _src.currency then
-      new.transfer_amount := new.amount;
-    elsif new.transfer_amount is null then
-      raise exception 'enter the amount received in % for a transfer between currencies', _dst.currency
-        using errcode = 'check_violation';
     end if;
   elsif new.category_id is not null then
     select * into _cat from public.categories c where c.id = new.category_id;
@@ -417,8 +379,6 @@ create trigger transactions_validate before insert or update on public.transacti
 create trigger recurring_validate before insert or update on public.recurring_transactions
   for each row execute function private.validate_money_row();
 
-create trigger accounts_guard_currency before update on public.accounts
-  for each row execute function private.accounts_guard_currency();
 create trigger categories_guard_kind before update on public.categories
   for each row execute function private.categories_guard_kind();
 
@@ -456,7 +416,6 @@ create index transaction_tags_tag_idx on public.transaction_tags (tag_id);
 
 -- -----------------------------------------------------------------------------
 -- budgets: standing monthly limits. category_id null = total spending limit.
--- Budgets are in the workspace's base currency.
 -- -----------------------------------------------------------------------------
 create table public.budgets (
   id            uuid primary key default gen_random_uuid(),
@@ -606,7 +565,7 @@ as
          case t.type when 'income' then t.amount else -t.amount end as delta
   from public.transactions t
   union all
-  select t.workspace_id, t.transfer_account_id, t.id, t.date, t.transfer_amount
+  select t.workspace_id, t.transfer_account_id, t.id, t.date, t.amount
   from public.transactions t
   where t.type = 'transfer';
 
@@ -615,7 +574,6 @@ with (security_invoker = true)
 as
   select a.id as account_id,
          a.workspace_id,
-         a.currency,
          a.opening_balance,
          a.opening_balance + coalesce(sum(l.delta), 0) as balance,
          count(l.transaction_id) as transaction_count
@@ -623,11 +581,10 @@ as
   left join public.account_ledger l on l.account_id = a.id
   group by a.id;
 
--- Income/expense totals for a period, per currency. Transfers are excluded by
--- construction; owner drawings/contributions are reported separately.
+-- Income/expense totals for a period (always one row). Transfers are excluded
+-- by construction; owner drawings/contributions are reported separately.
 create or replace function public.period_summary(_workspace_id uuid, _from date, _to date)
 returns table (
-  currency            char(3),
   income              numeric,
   expense             numeric,
   net                 numeric,
@@ -640,8 +597,7 @@ stable
 security invoker
 set search_path = ''
 as $$
-  select t.currency,
-         coalesce(sum(t.amount) filter (where t.type = 'income'  and coalesce(c.treatment, 'normal') = 'normal'), 0),
+  select coalesce(sum(t.amount) filter (where t.type = 'income'  and coalesce(c.treatment, 'normal') = 'normal'), 0),
          coalesce(sum(t.amount) filter (where t.type = 'expense' and coalesce(c.treatment, 'normal') = 'normal'), 0),
          coalesce(sum(t.amount) filter (where t.type = 'income'  and coalesce(c.treatment, 'normal') = 'normal'), 0)
            - coalesce(sum(t.amount) filter (where t.type = 'expense' and coalesce(c.treatment, 'normal') = 'normal'), 0),
@@ -652,21 +608,18 @@ as $$
   left join public.categories c on c.id = t.category_id
   where t.workspace_id = _workspace_id
     and t.date between _from and _to
-    and t.type <> 'transfer'
-  group by t.currency
-  order by t.currency;
+    and t.type <> 'transfer';
 $$;
 
--- Month-by-month income and expense (normal treatment only), per currency.
+-- Month-by-month income and expense (normal treatment only).
 create or replace function public.monthly_totals(_workspace_id uuid, _from date, _to date)
-returns table (month date, currency char(3), income numeric, expense numeric)
+returns table (month date, income numeric, expense numeric)
 language sql
 stable
 security invoker
 set search_path = ''
 as $$
   select date_trunc('month', t.date)::date,
-         t.currency,
          coalesce(sum(t.amount) filter (where t.type = 'income'), 0),
          coalesce(sum(t.amount) filter (where t.type = 'expense'), 0)
   from public.transactions t
@@ -675,32 +628,32 @@ as $$
     and t.date between _from and _to
     and t.type <> 'transfer'
     and coalesce(c.treatment, 'normal') = 'normal'
-  group by 1, 2
-  order by 1, 2;
+  group by 1
+  order by 1;
 $$;
 
 -- Totals per category for a period (normal treatment only).
 create or replace function public.category_totals(
   _workspace_id uuid, _from date, _to date, _kind public.category_kind
 )
-returns table (category_id uuid, name text, color text, icon text, currency char(3), total numeric, transaction_count bigint)
+returns table (category_id uuid, name text, color text, icon text, total numeric, transaction_count bigint)
 language sql
 stable
 security invoker
 set search_path = ''
 as $$
-  select c.id, coalesce(c.name, 'Uncategorised'), c.color, c.icon, t.currency, sum(t.amount), count(*)
+  select c.id, coalesce(c.name, 'Uncategorised'), c.color, c.icon, sum(t.amount), count(*)
   from public.transactions t
   left join public.categories c on c.id = t.category_id
   where t.workspace_id = _workspace_id
     and t.date between _from and _to
     and t.type::text = _kind::text
     and coalesce(c.treatment, 'normal') = 'normal'
-  group by c.id, c.name, c.color, c.icon, t.currency
+  group by c.id, c.name, c.color, c.icon
   order by sum(t.amount) desc;
 $$;
 
--- Budget progress for one month, in the workspace base currency.
+-- Budget progress for one month.
 create or replace function public.budget_progress(_workspace_id uuid, _month date)
 returns table (
   budget_id     uuid,
@@ -712,8 +665,7 @@ returns table (
   spent         numeric,
   remaining     numeric,
   percent       numeric,
-  alert_percent integer,
-  currency      char(3)
+  alert_percent integer
 )
 language sql
 stable
@@ -724,16 +676,13 @@ as $$
     select date_trunc('month', _month)::date as m_from,
            (date_trunc('month', _month) + interval '1 month - 1 day')::date as m_to
   ),
-  ws as (select w.base_currency from public.workspaces w where w.id = _workspace_id),
   spend as (
     select t.category_id, sum(t.amount) as total
     from public.transactions t
     left join public.categories c on c.id = t.category_id
     cross join bounds b
-    cross join ws
     where t.workspace_id = _workspace_id
       and t.type = 'expense'
-      and t.currency = ws.base_currency
       and coalesce(c.treatment, 'normal') = 'normal'
       and t.date between b.m_from and b.m_to
     group by t.category_id
@@ -747,8 +696,7 @@ as $$
          coalesce(s.spent, 0),
          b.amount - coalesce(s.spent, 0),
          round(coalesce(s.spent, 0) * 100 / b.amount, 1),
-         b.alert_percent,
-         (select base_currency from ws)
+         b.alert_percent
   from public.budgets b
   left join public.categories c on c.id = b.category_id
   left join lateral (
@@ -789,11 +737,11 @@ begin
     exit when _date > _through or (_r.end_date is not null and _date > _r.end_date) or _posted >= 366;
 
     insert into public.transactions (
-      workspace_id, type, account_id, transfer_account_id, category_id, amount, currency,
-      transfer_amount, date, description, notes, recurring_id, occurrence_date
+      workspace_id, type, account_id, transfer_account_id, category_id, amount,
+      date, description, notes, recurring_id, occurrence_date
     ) values (
-      _r.workspace_id, _r.type, _r.account_id, _r.transfer_account_id, _r.category_id, _r.amount, 'XXX',
-      _r.transfer_amount, _date, _r.description, _r.notes, _r.id, _date
+      _r.workspace_id, _r.type, _r.account_id, _r.transfer_account_id, _r.category_id, _r.amount,
+      _date, _r.description, _r.notes, _r.id, _date
     )
     on conflict (recurring_id, occurrence_date) where recurring_id is not null do nothing;
 

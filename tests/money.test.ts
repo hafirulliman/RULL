@@ -14,30 +14,33 @@ describe("exact sums", () => {
 });
 
 describe("parseAmountInput", () => {
-  it("accepts grouped input", () => expect(parseAmountInput("1,234.50", "MYR")).toEqual({ ok: true, value: "1234.50" }));
-  it("rejects 3 decimals for MYR", () => expect(parseAmountInput("1.234", "MYR").ok).toBe(false));
-  it("rejects decimals for KRW", () => expect(parseAmountInput("100.5", "KRW").ok).toBe(false));
-  it("accepts whole KRW", () => expect(parseAmountInput("31000", "KRW")).toEqual({ ok: true, value: "31000" }));
+  it("accepts grouped input", () => expect(parseAmountInput("1,234.50")).toEqual({ ok: true, value: "1234.50" }));
+  it("rejects 3 decimals (sen has 2)", () => expect(parseAmountInput("1.234").ok).toBe(false));
+  it("accepts whole ringgit", () => expect(parseAmountInput("31000")).toEqual({ ok: true, value: "31000" }));
+  it("accepts a typed RM prefix", () => expect(parseAmountInput("RM 12.50")).toEqual({ ok: true, value: "12.50" }));
   it("rejects zero and negative", () => {
-    expect(parseAmountInput("0", "MYR").ok).toBe(false);
-    expect(parseAmountInput("-5", "MYR").ok).toBe(false);
+    expect(parseAmountInput("0").ok).toBe(false);
+    expect(parseAmountInput("-5").ok).toBe(false);
   });
   it("allows negative opening balances when asked", () =>
-    expect(parseAmountInput("-250.00", "MYR", { allowNegative: true, allowZero: true })).toEqual({ ok: true, value: "-250.00" }));
-  it("rejects absurd sizes", () => expect(parseAmountInput("1".repeat(17), "MYR").ok).toBe(false));
+    expect(parseAmountInput("-250.00", { allowNegative: true, allowZero: true })).toEqual({ ok: true, value: "-250.00" }));
+  it("rejects absurd sizes", () => expect(parseAmountInput("1".repeat(17)).ok).toBe(false));
 });
 
 describe("formatting", () => {
-  it("formats MYR", () => expect(formatMoney(1234.5, "MYR")).toBe("RM\u00a01,234.50"));
-  it("formats KRW without decimals", () => expect(formatMoney(31000, "KRW")).toBe("₩31,000"));
+  it("formats MYR", () => expect(formatMoney(1234.5)).toBe("RM\u00a01,234.50"));
+  it("always formats as RM", () => {
+    expect(formatMoney(31000)).toBe("RM\u00a031,000.00");
+    expect(formatMoney(1234567, { compact: true })).toBe("RM\u00a01.2M");
+  });
   it("signs", () => {
-    expect(formatMoney(-7.7, "MYR")).toBe("−RM\u00a07.70");
-    expect(formatMoney(5, "MYR", { sign: "always" })).toBe("+RM\u00a05.00");
+    expect(formatMoney(-7.7)).toBe("−RM\u00a07.70");
+    expect(formatMoney(5, { sign: "always" })).toBe("+RM\u00a05.00");
   });
   it("edit value", () => {
-    expect(amountToInput(12.3, "MYR")).toBe("12.30");
-    expect(amountToInput(12, "MYR")).toBe("12");
-    expect(amountToInput(31000, "KRW")).toBe("31000");
+    expect(amountToInput(12.3)).toBe("12.30");
+    expect(amountToInput(12)).toBe("12");
+    expect(amountToInput(31000)).toBe("31000");
   });
 });
 

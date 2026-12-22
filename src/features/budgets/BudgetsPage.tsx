@@ -19,7 +19,6 @@ import { useBudgetProgress, useDeleteBudget, useSaveBudget } from "./api";
 import { BudgetRow, budgetState, type BudgetProgress } from "./BudgetRow";
 
 function BudgetForm({ existing, taken, onDone }: { existing?: BudgetProgress; taken: (string | null)[]; onDone: () => void }) {
-  const { workspace } = useWs();
   const categories = useCategories();
   const save = useSaveBudget();
   const del = useDeleteBudget();
@@ -28,15 +27,14 @@ function BudgetForm({ existing, taken, onDone }: { existing?: BudgetProgress; ta
   );
   const totalTaken = taken.includes(null);
   const [categoryId, setCategoryId] = useState<string>(existing ? existing.category_id ?? "" : totalTaken ? options[0]?.id ?? "" : "");
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, existing.currency) : "");
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : "");
   const [alert, setAlert] = useState(existing?.alert_percent ?? 80);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const currency = workspace.base_currency;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const p = parseAmountInput(amount, currency);
+    const p = parseAmountInput(amount);
     if (!p.ok) return setError(p.error);
     try {
       await save.mutateAsync({ id: existing?.budget_id, categoryId: categoryId || null, amount: p.value, alertPercent: alert });
@@ -59,7 +57,7 @@ function BudgetForm({ existing, taken, onDone }: { existing?: BudgetProgress; ta
           ))}
         </Select>
       )}
-      <AmountInput size="md" label="Monthly limit" value={amount} onChange={setAmount} currency={currency} error={error} autoFocus />
+      <AmountInput size="md" label="Monthly limit" value={amount} onChange={setAmount} error={error} autoFocus />
       <Select label="Warn me at" value={alert} onChange={(e) => setAlert(Number(e.target.value))}>
         {[50, 75, 80, 90, 100].map((p) => (
           <option key={p} value={p}>
@@ -68,7 +66,7 @@ function BudgetForm({ existing, taken, onDone }: { existing?: BudgetProgress; ta
         ))}
       </Select>
       <p className="text-xs text-muted">
-        Budgets repeat every month and count spending in {currency}. Transfers and owner drawings are not spending.
+        Budgets repeat every month and count all spending in RM. Transfers and owner drawings are not spending.
       </p>
       <Button type="submit" size="lg" fullWidth loading={save.isPending}>
         {existing ? "Save changes" : "Add budget"}

@@ -25,18 +25,18 @@ export function BudgetRow({ b, onClick, compact }: { b: BudgetProgress; onClick?
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{b.category_name}</span>
           <span className="block text-[13px] text-muted tabular">
-            {formatMoney(b.spent, b.currency)} of {formatMoney(b.amount, b.currency)}
+            {formatMoney(b.spent)} of {formatMoney(b.amount)}
           </span>
         </span>
         <span className="shrink-0 text-right">
           {state === "over" ? (
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-negative">
-              <CircleAlert className="size-4" /> {formatMoney(-b.remaining, b.currency)} over
+              <CircleAlert className="size-4" /> {formatMoney(-b.remaining)} over
             </span>
           ) : (
             <span className={cn("inline-flex items-center gap-1 text-sm font-semibold", state === "warn" ? "text-warning" : "text-fg")}>
               {state === "warn" && <AlertTriangle className="size-4" />}
-              {formatMoney(b.remaining, b.currency)} left
+              {formatMoney(b.remaining)} left
             </span>
           )}
         </span>

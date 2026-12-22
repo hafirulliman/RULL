@@ -58,7 +58,7 @@ try {
   const A = await makeUser("owner");
   const B = await makeUser("second");
 
-  const biz = await A.c.rpc("create_workspace", { _name: "Isolation Biz", _kind: "business", _base_currency: "MYR" });
+  const biz = await A.c.rpc("create_workspace", { _name: "Isolation Biz", _kind: "business" });
   check("owner can create a business workspace", !biz.error && biz.data?.kind === "business");
   const aWs = (await A.c.from("workspaces").select("id,kind,name")).data ?? [];
   check("owner sees personal + business", aWs.length === 2);
@@ -83,13 +83,13 @@ try {
   const anon = await client().from("workspaces").select("id");
   check("signed-out requests get nothing", !!anon.error || anon.data?.length === 0);
   // ---- Finance data (Phase 2) ----
-  const acc = await A.c.from("accounts").insert({ workspace_id: aPersonal.id, name: "Iso Bank", type: "bank", currency: "MYR", opening_balance: "1000" }).select().single();
+  const acc = await A.c.from("accounts").insert({ workspace_id: aPersonal.id, name: "Iso Bank", type: "bank", opening_balance: "1000" }).select().single();
   check("owner can create an account", !acc.error);
   const cats = (await A.c.from("categories").select("id,kind").eq("workspace_id", aPersonal.id)).data ?? [];
   const food = cats.find((c) => c.kind === "expense");
   const tx = await A.c
     .from("transactions")
-    .insert({ workspace_id: aPersonal.id, type: "expense", account_id: acc.data.id, category_id: food.id, amount: "12.34", currency: "XXX", date: "2026-12-01", description: "secret lunch" })
+    .insert({ workspace_id: aPersonal.id, type: "expense", account_id: acc.data.id, category_id: food.id, amount: "12.34", date: "2026-12-01", description: "secret lunch" })
     .select()
     .single();
   check("owner can record a transaction", !tx.error);
@@ -105,13 +105,15 @@ try {
   check("second user's edit of owner's transaction changes 0 rows", (txUpd.data?.length ?? 0) === 0);
   const txDel = await B.c.from("transactions").delete().eq("id", tx.data.id).select();
   check("second user's delete of owner's transaction removes 0 rows", (txDel.data?.length ?? 0) === 0);
-  const inject = await B.c.from("transactions").insert({ workspace_id: aPersonal.id, type: "income", account_id: acc.data.id, amount: "1", currency: "XXX", date: "2026-12-01", description: "x" });
+  const inject = await B.c.from("transactions").insert({ workspace_id: aPersonal.id, type: "income", account_id: acc.data.id, amount: "1", date: "2026-12-01", description: "x" });
   check("second user cannot insert into owner's workspace", !!inject.error);
   const bPersonal = bWs[0].id;
-  const steal = await B.c.from("transactions").insert({ workspace_id: bPersonal, type: "expense", account_id: acc.data.id, amount: "1", currency: "XXX", date: "2026-12-01", description: "x" });
+  const steal = await B.c.from("transactions").insert({ workspace_id: bPersonal, type: "expense", account_id: acc.data.id, amount: "1", date: "2026-12-01", description: "x" });
   check("second user cannot attach owner's account to their own transaction", !!steal.error);
   const sum = await B.c.rpc("period_summary", { _workspace_id: aPersonal.id, _from: "2026-01-01", _to: "2026-12-31" });
-  check("second user's summary of owner's workspace is empty", !sum.error && (sum.data?.length ?? 0) === 0);
+  const s0 = sum.data?.[0];
+  check("second user's summary of owner's workspace is all zeros", !sum.error && (sum.data?.length ?? 0) <= 1
+    && (!s0 || (Number(s0.income) === 0 && Number(s0.expense) === 0 && Number(s0.transaction_count) === 0)));
   const tags = await B.c.rpc("set_transaction_tags", { _transaction_id: tx.data.id, _names: ["x"] });
   check("second user cannot tag owner's transaction", !!tags.error);
   const txAfter = await A.c.from("transactions").select("amount").eq("id", tx.data.id).single();
@@ -157,15 +159,7 @@ try {
   await A.c.from("documents").delete().eq("id", doc.data.id);
   await A.c.storage.from("receipts").remove([path]);
 
-  // --- Phase 4: reports and exchange rates
-  const rate = await A.c.from("exchange_rates").insert({ workspace_id: aPersonal.id, currency: "KRW", rate: "0.0032", effective_date: "2026-12-01" }).select().single();
-  check("owner can save an exchange rate", !rate.error && String(rate.data?.rate) === "0.0032");
-  const rRead = await B.c.from("exchange_rates").select("*").eq("workspace_id", aPersonal.id);
-  check("second user reads 0 of owner's exchange rates", !rRead.error && rRead.data.length === 0);
-  const rUpd = await B.c.from("exchange_rates").update({ rate: "9" }).eq("id", rate.data.id).select();
-  check("second user's edit of owner's rate changes 0 rows", (rUpd.data?.length ?? 0) === 0);
-  const rIns = await B.c.from("exchange_rates").insert({ workspace_id: aPersonal.id, currency: "USD", rate: "4", effective_date: "2026-12-01" });
-  check("second user cannot add a rate to owner's workspace", !!rIns.error);
+  // --- Phase 4: reports
   for (const fn of ["report_lines", "report_account_activity", "monthly_totals"]) {
     const r = await B.c.rpc(fn, { _workspace_id: aPersonal.id, _from: "2026-01-01", _to: "2026-12-31" });
     check(`second user's ${fn} of owner's workspace is empty`, !r.error && (r.data?.length ?? 0) === 0);

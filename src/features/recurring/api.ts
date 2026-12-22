@@ -43,7 +43,6 @@ export interface RecurringInput {
   transfer_account_id: string | null;
   category_id: string | null;
   amount: string;
-  transfer_amount: string | null;
   description: string;
   notes: string | null;
   frequency: Frequency;
@@ -57,11 +56,7 @@ export function useSaveRecurring() {
   return useMutation({
     mutationFn: async ({ id, input }: { id?: string; input: RecurringInput }) => {
       const sb = getSupabase();
-      const row = {
-        ...input,
-        amount: input.amount as unknown as number,
-        transfer_amount: input.transfer_amount as unknown as number | null,
-      };
+      const row = { ...input, amount: input.amount as unknown as number };
       const res = id
         ? await sb.from("recurring_transactions").update(row).eq("id", id).select().single()
         : await sb.from("recurring_transactions").insert({ ...row, workspace_id: wsId }).select().single();

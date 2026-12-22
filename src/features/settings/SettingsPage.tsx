@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Plus, Repeat, Shapes, Coins, LogOut, Pencil } from "lucide-react";
+import { ChevronRight, Download, Plus, Repeat, Shapes, LogOut, Pencil } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -15,7 +15,6 @@ import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Toggle } from "@/components/ui/Toggle";
-import { CURRENCIES } from "@/lib/currency";
 import { friendlyError } from "@/lib/errors";
 import { getSupabase } from "@/lib/supabase";
 import { usePreferences, useProfile, useUpdateProfile } from "@/features/account/api";
@@ -93,7 +92,6 @@ function CreateWorkspaceDialog({ open, onClose }: { open: boolean; onClose: () =
   const create = useCreateBusinessWorkspace();
   const { setActiveWorkspace } = useWorkspace();
   const [name, setName] = useState("");
-  const [currency, setCurrency] = useState("MYR");
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
@@ -102,7 +100,7 @@ function CreateWorkspaceDialog({ open, onClose }: { open: boolean; onClose: () =
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Invalid name.");
     setError(null);
     try {
-      const ws = await create.mutateAsync({ name: parsed.data, baseCurrency: currency });
+      const ws = await create.mutateAsync({ name: parsed.data });
       toast.success(`${ws.name} created`);
       onClose();
       setName("");
@@ -121,23 +119,6 @@ function CreateWorkspaceDialog({ open, onClose }: { open: boolean; onClose: () =
     >
       <form onSubmit={onSubmit} className="space-y-4 pb-5">
         <Field label="Business name" value={name} onChange={(e) => setName(e.target.value)} error={error} maxLength={80} placeholder="e.g. Lumière Studio" />
-        <div className="space-y-1.5">
-          <label htmlFor="ws-currency" className="block text-sm font-medium">
-            Base currency
-          </label>
-          <select
-            id="ws-currency"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="h-12 w-full rounded-xl border border-border-strong bg-card px-3 text-[15px] focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} — {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={onClose}>
             Cancel
@@ -212,7 +193,7 @@ function WorkspacesSection() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-medium">{m.workspace.name}</p>
                 <p className="text-xs text-muted">
-                  {kindLabel[m.workspace.kind]} · {m.workspace.base_currency} · {roleLabel[m.role]}
+                  {kindLabel[m.workspace.kind]} · {roleLabel[m.role]}
                 </p>
               </div>
               {isActive ? (
@@ -328,7 +309,6 @@ function FinanceSection() {
   const links = [
     { to: "/settings/categories", icon: Shapes, label: "Categories", hint: "Income and expense categories, and how they count in totals" },
     { to: "/recurring", icon: Repeat, label: "Recurring transactions", hint: "Salary, bills, instalments and subscriptions" },
-    { to: "/settings/exchange-rates", icon: Coins, label: "Exchange rates", hint: "Rates you enter, used only for combined-currency reports" },
     { to: "/reports", icon: Download, label: "Reports and data export", hint: "Profit & loss, cash flow and transactions as PDF, Excel or CSV" },
   ];
   return (

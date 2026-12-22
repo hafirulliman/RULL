@@ -81,13 +81,8 @@ export function TransactionForm({
   );
   const account = usable.find((a) => a.id === accountId);
   const toAccount = usable.find((a) => a.id === toAccountId);
-  const currency = account?.currency ?? "MYR";
-  const crossCurrency = type === "transfer" && !!toAccount && toAccount.currency !== currency;
 
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, existing.currency) : defaults?.amount ? amountToInput(defaults.amount, currency) : "");
-  const [received, setReceived] = useState(
-    existing?.transfer_amount && toAccount ? amountToInput(existing.transfer_amount, toAccount.currency) : "",
-  );
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : defaults?.amount ? amountToInput(defaults.amount) : "");
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
   const [date, setDate] = useState(existing?.date ?? defaults?.date ?? today());
   const [description, setDescription] = useState(existing?.description ?? defaults?.description ?? "");
@@ -114,17 +109,11 @@ export function TransactionForm({
     e.preventDefault();
     const next: Record<string, string> = {};
     if (!account) next.account = "Choose an account.";
-    const parsed = parseAmountInput(amount, currency);
+    const parsed = parseAmountInput(amount);
     if (!parsed.ok) next.amount = parsed.error;
-    let receivedValue: string | null = null;
     if (type === "transfer") {
       if (!toAccount) next.toAccount = "Choose where the money goes.";
       else if (toAccount.id === accountId) next.toAccount = "Choose a different account.";
-      if (crossCurrency && toAccount) {
-        const r = parseAmountInput(received, toAccount.currency);
-        if (!r.ok) next.received = r.error;
-        else receivedValue = r.value;
-      }
     }
     if (!date) next.date = "Choose a date.";
     if (description.length > 200) next.description = "Use 200 characters or fewer.";
@@ -146,7 +135,6 @@ export function TransactionForm({
           transfer_account_id: type === "transfer" ? toAccountId : null,
           category_id: type === "transfer" ? null : categoryId,
           amount: parsed.value,
-          transfer_amount: type === "transfer" ? receivedValue : null,
           date,
           description: desc,
           notes: notes.trim() || null,
@@ -170,7 +158,7 @@ export function TransactionForm({
               doc_type: "receipt",
               title: desc.slice(0, 120),
               document_date: date,
-              ...(type !== "transfer" ? { total: parsed.value as unknown as number, currency } : {}),
+              ...(type !== "transfer" ? { total: parsed.value as unknown as number } : {}),
             },
           });
           reportUpload(r, "receipt file");
@@ -204,9 +192,8 @@ export function TransactionForm({
       <AmountInput
         value={amount}
         onChange={setAmount}
-        currency={currency}
         error={errors.amount}
-        label={type === "transfer" ? "Amount sent" : "Amount"}
+        label="Amount"
         autoFocus={!existing}
       />
 
@@ -219,7 +206,7 @@ export function TransactionForm({
         >
           {usable.map((a) => (
             <option key={a.id} value={a.id}>
-              {a.name} · {a.currency}
+              {a.name} · {accountTypeLabel[a.type]}
             </option>
           ))}
         </Select>
@@ -232,28 +219,12 @@ export function TransactionForm({
               .filter((a) => a.id !== accountId)
               .map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} · {accountTypeLabel[a.type]} · {a.currency}
+                  {a.name} · {accountTypeLabel[a.type]}
                 </option>
               ))}
           </Select>
         )}
       </div>
-
-      {crossCurrency && toAccount && (
-        <div className="space-y-2 rounded-2xl bg-surface p-3.5">
-          <AmountInput
-            size="md"
-            value={received}
-            onChange={setReceived}
-            currency={toAccount.currency}
-            label={`Amount received in ${toAccount.name}`}
-            error={errors.received}
-          />
-          <p className="text-xs text-muted">
-            Different currencies: enter exactly what arrived. RULL never converts amounts automatically.
-          </p>
-        </div>
-      )}
 
       {type === "transfer" ? (
         <p className="rounded-xl bg-surface px-3.5 py-2.5 text-sm text-muted">

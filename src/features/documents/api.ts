@@ -129,7 +129,7 @@ export interface UploadInput {
   files: File[];
   /** Add pages to this document; otherwise a new document is created. */
   documentId?: string;
-  newDocument?: Partial<Pick<DocumentRow, "doc_type" | "title" | "document_date" | "total" | "currency" | "notes">>;
+  newDocument?: Partial<Pick<DocumentRow, "doc_type" | "title" | "document_date" | "total" | "notes">>;
   /** Attach the (new or existing duplicate) document to this transaction. */
   linkTransactionId?: string;
   onProgress?: (done: number, total: number) => void;
@@ -286,7 +286,7 @@ export function useSaveDocument() {
       patch,
     }: {
       id: string;
-      patch: Pick<DocumentRow, "doc_type" | "title" | "document_date" | "total" | "currency" | "notes">;
+      patch: Pick<DocumentRow, "doc_type" | "title" | "document_date" | "total" | "notes">;
     }) => {
       const { error } = await getSupabase().from("documents").update(patch).eq("id", id);
       if (error) throw error;

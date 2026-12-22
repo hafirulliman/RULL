@@ -8,7 +8,6 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
-import { CURRENCIES } from "@/lib/currency";
 import { today } from "@/lib/dates";
 import { financeError } from "@/lib/errors";
 import { amountToInput, fromUnits, parseAmountInput, toUnits } from "@/lib/money";
@@ -33,12 +32,11 @@ export function AccountForm({ existing, onDone }: { existing?: AccountWithBalanc
 
   const [name, setName] = useState(existing?.name ?? "");
   const [type, setType] = useState<AccountType>(existing?.type ?? (workspace.kind === "business" ? "bank" : "bank"));
-  const [currency, setCurrency] = useState(existing?.currency ?? workspace.base_currency);
   const initialOpening = existing ? toUnits(existing.opening_balance) : 0n;
   const [opening, setOpening] = useState(() => {
     if (!existing) return "";
     const v = isLiability(existing.type) ? -initialOpening : initialOpening;
-    return v === 0n ? "" : amountToInput(fromUnits(v), existing.currency);
+    return v === 0n ? "" : amountToInput(fromUnits(v));
   });
   const [openingDate, setOpeningDate] = useState(existing?.opening_date ?? today());
   const [includeInTotal, setIncludeInTotal] = useState(existing?.include_in_total ?? true);
@@ -51,7 +49,7 @@ export function AccountForm({ existing, onDone }: { existing?: AccountWithBalanc
     e.preventDefault();
     const next: Record<string, string> = {};
     if (!name.trim()) next.name = "Give the account a name.";
-    const parsed = opening.trim() === "" ? ({ ok: true, value: "0" } as const) : parseAmountInput(opening, currency, { allowZero: true, allowNegative: !liability });
+    const parsed = opening.trim() === "" ? ({ ok: true, value: "0" } as const) : parseAmountInput(opening, { allowZero: true, allowNegative: !liability });
     if (!parsed.ok) next.opening = parsed.error;
     setErrors(next);
     if (Object.keys(next).length || !parsed.ok) return;
@@ -60,7 +58,7 @@ export function AccountForm({ existing, onDone }: { existing?: AccountWithBalanc
     try {
       await save.mutateAsync({
         id: existing?.id,
-        input: { name: name.trim(), type, currency, opening_balance: value, opening_date: openingDate, include_in_total: includeInTotal },
+        input: { name: name.trim(), type, opening_balance: value, opening_date: openingDate, include_in_total: includeInTotal },
       });
       toast.success(existing ? "Account updated" : "Account added");
       onDone();
@@ -72,33 +70,17 @@ export function AccountForm({ existing, onDone }: { existing?: AccountWithBalanc
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4 pb-5">
       <Field label="Account name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} error={errors.name} placeholder="e.g. Maybank Savings" />
-      <div className="grid grid-cols-2 gap-3">
-        <Select label="Type" value={type} onChange={(e) => setType(e.target.value as AccountType)}>
-          {accountTypeOrder.map((t) => (
-            <option key={t} value={t}>
-              {accountTypeLabel[t]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="Currency"
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-          disabled={locked}
-          hint={locked ? "Fixed once used" : undefined}
-        >
-          {CURRENCIES.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.code}
-            </option>
-          ))}
-        </Select>
-      </div>
+      <Select label="Type" value={type} onChange={(e) => setType(e.target.value as AccountType)}>
+        {accountTypeOrder.map((t) => (
+          <option key={t} value={t}>
+            {accountTypeLabel[t]}
+          </option>
+        ))}
+      </Select>
       <AmountInput
         size="md"
         value={opening}
         onChange={setOpening}
-        currency={currency}
         allowNegative={!liability}
         label={liability ? "Amount owed at start" : "Opening balance"}
         error={errors.opening}

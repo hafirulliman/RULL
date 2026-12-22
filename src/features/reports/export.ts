@@ -5,23 +5,23 @@
  */
 import { toCsv, type CsvCell } from "@/lib/csv";
 import { formatDate } from "@/lib/dates";
-import { currencyDecimals, formatPlain, toCurrencyDecimal } from "@/lib/money";
+import { formatPlain, toMoneyDecimal } from "@/lib/money";
 import type { ExportFormat } from "./api";
-import { cellCurrency, periodText, reportFileName, type ReportColumn, type ReportDoc } from "./model";
+import { periodText, reportFileName, type ReportColumn, type ReportDoc } from "./model";
 
 const DISCLAIMER = "Prepared from your own records in RULL. Not an official or audited statement.";
 
-const moneyLabel = (doc: ReportDoc, c: ReportColumn) => (c.kind === "money" && doc.kind !== "transactions" ? `${c.label} (${doc.currency})` : c.label);
+const moneyLabel = (c: ReportColumn) => (c.kind === "money" ? `${c.label} (RM)` : c.label);
 
 /* --------------------------------------------------------------------- CSV */
 
 export function reportToCsv(doc: ReportDoc): string {
-  const header: CsvCell[] = doc.columns.map((c) => moneyLabel(doc, c));
+  const header: CsvCell[] = doc.columns.map((c) => moneyLabel(c));
   const body = doc.rows.map((r) =>
     r.cells.map((v, i): CsvCell => {
       const kind = doc.columns[i]!.kind;
       if (v === null || v === "") return null;
-      if (kind === "money") return { num: toCurrencyDecimal(v, cellCurrency(doc, r, i)) };
+      if (kind === "money") return { num: toMoneyDecimal(v) };
       if (kind === "percent" || kind === "int") return { num: v };
       return v;
     }),
@@ -39,13 +39,13 @@ export async function reportToXlsx(doc: ReportDoc): Promise<Blob> {
   const data: Cell[][] = [
     span(doc.title, { fontWeight: "bold", fontSize: 14 }),
     span(doc.workspace),
-    span(`${periodText(doc.from, doc.to)}${doc.kind === "transactions" ? "" : ` · ${doc.currency}`}`),
+    span(`${periodText(doc.from, doc.to)} · Amounts in RM (Ringgit Malaysia)`),
     span(""),
   ];
   const headerRow = data.length;
   data.push(
     doc.columns.map((c) => ({
-      value: moneyLabel(doc, c),
+      value: moneyLabel(c),
       type: String,
       fontWeight: "bold",
       align: c.kind === "text" || c.kind === "date" ? "left" : "right",
@@ -63,11 +63,8 @@ export async function reportToXlsx(doc: ReportDoc): Promise<Blob> {
         if (r.style === "total") base.topBorderStyle = "thin";
         if (v === null || v === "") return Object.keys(base).length ? { ...base, value: null } : null;
         switch (kind) {
-          case "money": {
-            const cur = cellCurrency(doc, r, i);
-            const d = currencyDecimals(cur);
-            return { ...base, value: Number(toCurrencyDecimal(v, cur)), type: Number, format: d === 0 ? "#,##0" : `#,##0.${"0".repeat(d)}` };
-          }
+          case "money":
+            return { ...base, value: Number(toMoneyDecimal(v)), type: Number, format: "#,##0.00" };
           case "percent":
             return { ...base, value: Number(v) / 100, type: Number, format: "0.0%" };
           case "int":
@@ -159,15 +156,15 @@ export async function reportToPdf(doc: ReportDoc): Promise<Blob> {
   pdf.text(safe(doc.workspace), W - M, y + 23, { align: "right" });
   y += 44;
   pdf.setFontSize(10).setTextColor(40);
-  const sub = `${periodText(doc.from, doc.to)}${doc.kind === "transactions" ? "" : `  ·  Amounts in ${doc.currency}`}`;
+  const sub = `${periodText(doc.from, doc.to)}  ·  Amounts in RM (Ringgit Malaysia)`;
   pdf.text(safe(sub), M, y);
   y += 12;
 
-  const fmt = (v: string | null, c: ReportColumn, cur: string): string => {
+  const fmt = (v: string | null, c: ReportColumn): string => {
     if (v === null || v === "") return "";
     switch (c.kind) {
       case "money":
-        return formatPlain(v, cur);
+        return formatPlain(v);
       case "percent":
         return `${v}%`;
       case "date":
@@ -182,8 +179,8 @@ export async function reportToPdf(doc: ReportDoc): Promise<Blob> {
   autoTable(pdf, {
     startY: y,
     margin: { left: M, right: M, top: M, bottom: 48 },
-    head: [doc.columns.map((c) => safe(moneyLabel(doc, c)))],
-    body: doc.rows.map((r) => r.cells.map((v, i) => (i === 0 && r.indent ? "   " : "") + fmt(v, doc.columns[i]!, cellCurrency(doc, r, i)))),
+    head: [doc.columns.map((c) => safe(moneyLabel(c)))],
+    body: doc.rows.map((r) => r.cells.map((v, i) => (i === 0 && r.indent ? "   " : "") + fmt(v, doc.columns[i]!))),
     theme: "plain",
     styles: { font: "helvetica", fontSize: landscape ? 7.5 : 9, cellPadding: { top: 3.5, bottom: 3.5, left: 4, right: 4 }, textColor: 30, overflow: "linebreak" },
     headStyles: { fontStyle: "bold", textColor: 60, lineWidth: { bottom: 0.8 }, lineColor: 120 },

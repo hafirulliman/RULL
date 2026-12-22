@@ -4,12 +4,11 @@
  * can never show different numbers from what you saw on screen.
  *
  * Amounts stay decimal strings and are added with BigInt (see lib/money).
- * Nothing is converted between currencies unless the user picked "combined"
- * AND entered a rate; every rate used is listed in the notes.
+ * Everything is in Ringgit Malaysia (RM); there is no currency conversion.
  */
 import { addDaysISO, formatDate, formatMonthLong, monthsBetween, parseISODate, toISODate } from "@/lib/dates";
-import { convertAmount, fromUnits, toUnits } from "@/lib/money";
-import type { AccountActivity, ExchangeRate, LedgerRow, MonthlyTotal, ReportKind, ReportLine } from "./api";
+import { formatPlain, fromUnits, toUnits } from "@/lib/money";
+import type { AccountActivity, LedgerRow, MonthlyTotal, ReportKind, ReportLine } from "./api";
 
 export type ColumnKind = "text" | "money" | "percent" | "int" | "date";
 export interface ReportColumn {
@@ -24,30 +23,20 @@ export interface ReportRow {
   cells: (string | null)[];
   style?: RowStyle;
   indent?: boolean;
-  /** Currency for the money cells of this row (ledger rows differ). */
-  currency?: string;
-  /** Per-cell currency override, by column index (e.g. a transfer's received amount). */
-  cellCurrency?: Record<number, string>;
 }
 
-/** The currency a money cell is in. */
-export const cellCurrency = (doc: Pick<ReportDoc, "currency">, row: ReportRow, i: number) => row.cellCurrency?.[i] ?? row.currency ?? doc.currency;
 export interface ReportDoc {
   kind: ReportKind;
   title: string;
   workspace: string;
   from: string;
   to: string;
-  /** Currency of money cells unless a row says otherwise. */
-  currency: string;
   columns: ReportColumn[];
   rows: ReportRow[];
   notes: string[];
   /** Rows not shown on screen (ledger preview). */
   truncated?: { shown: number; total: number };
 }
-
-export type CurrencyChoice = { mode: "single"; currency: string } | { mode: "combined"; base: string };
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -91,61 +80,6 @@ export function previousPeriod(from: string, to: string): { from: string; to: st
   return { from: addDaysISO(from, -days), to: addDaysISO(from, -1) };
 }
 
-/** The latest rate per currency on or before `asOf`. */
-export function ratesAsOf(rates: ExchangeRate[], asOf: string): Map<string, ExchangeRate> {
-  const out = new Map<string, ExchangeRate>();
-  for (const r of rates) {
-    if (r.effective_date > asOf) continue;
-    const cur = out.get(r.currency);
-    if (!cur || r.effective_date > cur.effective_date) out.set(r.currency, r);
-  }
-  return out;
-}
-
-const rateString = (r: ExchangeRate) => trimDecimal(r.rate.toFixed(10));
-
-/**
- * Decides how one amount in `currency` contributes to the report.
- * Returns the amount in the report currency, or null when it must be left out.
- */
-function makeConverter(choice: CurrencyChoice, rates: Map<string, ExchangeRate>) {
-  const used = new Map<string, ExchangeRate>();
-  const missing = new Set<string>();
-  const convert = (amount: number | string, currency: string): string | null => {
-    if (choice.mode === "single") return currency === choice.currency ? dec(amount) : null;
-    if (currency === choice.base) return dec(amount);
-    const r = rates.get(currency);
-    if (!r) {
-      if (!isZero(amount)) missing.add(currency);
-      return null;
-    }
-    used.set(currency, r);
-    return convertAmount(amount, rateString(r));
-  };
-  return { convert, used, missing };
-}
-
-function conversionNotes(choice: CurrencyChoice, conv: ReturnType<typeof makeConverter>, label = ""): string[] {
-  if (choice.mode === "single") return [];
-  const notes: string[] = [];
-  const used = [...conv.used.values()].sort((a, b) => a.currency.localeCompare(b.currency));
-  if (used.length) {
-    notes.push(
-      `${label}Converted to ${choice.base} with rates you entered: ` +
-        used.map((r) => `1 ${r.currency} = ${rateString(r)} ${choice.base} (from ${formatDate(r.effective_date)})`).join("; ") +
-        ".",
-    );
-  }
-  if (conv.missing.size) {
-    notes.push(`${label}Not included because no rate was entered on or before the period end: ${[...conv.missing].sort().join(", ")}.`);
-  }
-  return notes;
-}
-
-export function reportCurrency(choice: CurrencyChoice): string {
-  return choice.mode === "single" ? choice.currency : choice.base;
-}
-
 /* -------------------------------------------------------- profit and loss */
 
 interface Agg {
@@ -157,11 +91,10 @@ interface Agg {
   count: number;
 }
 
-function aggregate(lines: ReportLine[], convert: (a: number, c: string) => string | null): Map<string, Agg> {
+function aggregate(lines: ReportLine[]): Map<string, Agg> {
   const out = new Map<string, Agg>();
   for (const l of lines) {
-    const v = convert(l.total, l.currency);
-    if (v === null) continue;
+    const v = dec(l.total);
     const key = `${l.type}|${l.treatment}|${l.category_id ?? "none"}`;
     const cur = out.get(key);
     if (cur) {
@@ -179,15 +112,11 @@ export function buildProfitLoss(input: {
   to: string;
   lines: ReportLine[];
   previous: ReportLine[] | undefined;
-  choice: CurrencyChoice;
-  rates: ExchangeRate[];
 }): ReportDoc {
-  const { business, choice } = input;
+  const { business } = input;
   const prev = previousPeriod(input.from, input.to);
-  const conv = makeConverter(choice, ratesAsOf(input.rates, input.to));
-  const prevConv = makeConverter(choice, ratesAsOf(input.rates, prev.to));
-  const now = aggregate(input.lines, conv.convert);
-  const before = aggregate(input.previous ?? [], prevConv.convert);
+  const now = aggregate(input.lines);
+  const before = aggregate(input.previous ?? []);
   const hasPrev = !!input.previous;
 
   const columns: ReportColumn[] = [
@@ -257,9 +186,6 @@ export function buildProfitLoss(input: {
         ]
       : []),
     ...(hasPrev ? [`Previous period: ${periodText(prev.from, prev.to)}.`] : []),
-    ...conversionNotes(choice, conv),
-    ...(hasPrev ? conversionNotes(choice, prevConv, "Previous period: ") : []),
-    ...singleCurrencyNote(choice, [...input.lines, ...(input.previous ?? [])].map((l) => l.currency)),
   ];
 
   return {
@@ -268,17 +194,10 @@ export function buildProfitLoss(input: {
     workspace: input.workspace,
     from: input.from,
     to: input.to,
-    currency: reportCurrency(choice),
     columns,
     rows,
     notes,
   };
-}
-
-function singleCurrencyNote(choice: CurrencyChoice, currencies: string[]): string[] {
-  if (choice.mode !== "single") return [];
-  const others = [...new Set(currencies)].filter((c) => c !== choice.currency).sort();
-  return others.length ? [`Only ${choice.currency} amounts are shown. ${others.join(", ")} amounts are reported separately and are not converted.`] : [];
 }
 
 /* --------------------------------------------------------------- cash flow */
@@ -288,11 +207,7 @@ export function buildCashFlow(input: {
   from: string;
   to: string;
   accounts: AccountActivity[];
-  choice: CurrencyChoice;
-  rates: ExchangeRate[];
 }): ReportDoc {
-  const { choice } = input;
-  const conv = makeConverter(choice, ratesAsOf(input.rates, input.to));
   const columns: ReportColumn[] = [
     { label: "Account", kind: "text", width: 2.2 },
     { label: "Opening", kind: "money" },
@@ -309,13 +224,11 @@ export function buildCashFlow(input: {
     .filter((a) => !(a.archived && a.transaction_count === 0 && isZero(a.opening) && isZero(a.closing)))
     .sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name));
   for (const a of list) {
-    const values = fields.map((f) => conv.convert(a[f], a.currency));
-    if (values.some((v) => v === null)) continue;
-    values.forEach((v, i) => (totals[i] = add(totals[i]!, v!)));
-    const label = `${a.name}${a.archived ? " (archived)" : ""}${choice.mode === "combined" && a.currency !== choice.base ? ` · ${a.currency}` : ""}`;
-    rows.push({ cells: [label, ...values] });
+    const values = fields.map((f) => dec(a[f]));
+    values.forEach((v, i) => (totals[i] = add(totals[i]!, v)));
+    rows.push({ cells: [`${a.name}${a.archived ? " (archived)" : ""}`, ...values] });
   }
-  if (!rows.length) rows.push({ cells: ["No accounts in this currency", ...fields.map(() => "0")], style: "muted" });
+  if (!rows.length) rows.push({ cells: ["No accounts yet", ...fields.map(() => "0")], style: "muted" });
   rows.push({ cells: ["Total", ...totals], style: "total" });
   const change = sub(totals[5]!, totals[0]!);
 
@@ -325,21 +238,14 @@ export function buildCashFlow(input: {
     workspace: input.workspace,
     from: input.from,
     to: input.to,
-    currency: reportCurrency(choice),
     columns,
     rows,
     notes: [
-      `Net change in balances: ${change.startsWith("-") ? "" : "+"}${trimDecimal(change)} ${reportCurrency(choice)}.`,
+      `Net change in balances: ${change.startsWith("-") ? "-" : "+"}RM${formatPlain(change.replace(/^-/, ""))}.`,
       "Money in and money out include every income and expense, including owner movements and categories you excluded from totals. Transfers between your accounts are shown separately.",
       "Opening balance = the account's starting balance plus everything recorded before the period.",
-      ...conversionNotes(choice, conv),
-      ...singleCurrencyNote(choice, input.accounts.map((a) => a.currency)),
     ],
   };
-}
-
-function trimDecimal(v: string): string {
-  return v.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
 /* ----------------------------------------------------------------- monthly */
@@ -350,11 +256,8 @@ export function buildMonthly(input: {
   from: string;
   to: string;
   monthly: MonthlyTotal[];
-  choice: CurrencyChoice;
-  rates: ExchangeRate[];
 }): ReportDoc {
-  const { choice, business } = input;
-  const conv = makeConverter(choice, ratesAsOf(input.rates, input.to));
+  const { business } = input;
   const rows: ReportRow[] = [];
   let ti = "0";
   let te = "0";
@@ -363,10 +266,8 @@ export function buildMonthly(input: {
     let exp = "0";
     for (const m of input.monthly) {
       if (m.month.slice(0, 7) !== month.slice(0, 7)) continue;
-      const i = conv.convert(m.income, m.currency);
-      const e = conv.convert(m.expense, m.currency);
-      if (i !== null) inc = add(inc, i);
-      if (e !== null) exp = add(exp, e);
+      inc = add(inc, dec(m.income));
+      exp = add(exp, dec(m.expense));
     }
     ti = add(ti, inc);
     te = add(te, exp);
@@ -381,7 +282,6 @@ export function buildMonthly(input: {
     workspace: input.workspace,
     from: input.from,
     to: input.to,
-    currency: reportCurrency(choice),
     columns: [
       { label: "Month", kind: "text", width: 1.6 },
       { label: business ? "Revenue" : "Income", kind: "money" },
@@ -393,8 +293,6 @@ export function buildMonthly(input: {
     notes: [
       "Transfers, owner movements and excluded categories are not counted.",
       business ? "Margin = net profit ÷ revenue." : "Savings rate = net savings ÷ income.",
-      ...conversionNotes(choice, conv),
-      ...singleCurrencyNote(choice, input.monthly.map((m) => m.currency)),
     ],
   };
 }
@@ -407,20 +305,12 @@ export function buildLedger(input: {
   workspace: string;
   from: string;
   to: string;
-  baseCurrency: string;
   ledger: LedgerRow[];
   total: number;
   accountName: (id: string | null) => string;
-  accountCurrency: (id: string | null) => string | undefined;
   categoryName: (id: string | null) => string;
 }): ReportDoc {
-  const rows: ReportRow[] = input.ledger.map((t) => {
-    // Only cross-currency transfers have a separate received amount worth showing.
-    const destCurrency = t.type === "transfer" ? input.accountCurrency(t.transfer_account_id) : undefined;
-    const received = t.transfer_amount !== null && destCurrency && destCurrency !== t.currency ? destCurrency : null;
-    return {
-    currency: t.currency,
-    cellCurrency: received ? { 8: received } : undefined,
+  const rows: ReportRow[] = input.ledger.map((t) => ({
     cells: [
       t.date,
       typeLabel[t.type],
@@ -429,22 +319,17 @@ export function buildLedger(input: {
       input.accountName(t.account_id),
       t.type === "transfer" ? input.accountName(t.transfer_account_id) : "",
       dec(t.amount),
-      t.currency,
-      received ? dec(t.transfer_amount) : null,
-      received,
       t.tags.join(", "),
       t.notes ?? "",
       String(t.documentCount),
     ],
-  };
-  });
+  }));
   return {
     kind: "transactions",
     title: "Transactions",
     workspace: input.workspace,
     from: input.from,
     to: input.to,
-    currency: input.baseCurrency,
     columns: [
       { label: "Date", kind: "date", width: 1.05 },
       { label: "Type", kind: "text", width: 0.8 },
@@ -452,29 +337,17 @@ export function buildLedger(input: {
       { label: "Category", kind: "text", width: 1.3 },
       { label: "Account", kind: "text", width: 1.2 },
       { label: "To account", kind: "text", width: 1.2 },
-      { label: "Amount", kind: "money", width: 1.05 },
-      { label: "Currency", kind: "text", width: 0.9 },
-      { label: "Received", kind: "money", width: 1.05 },
-      { label: "Received in", kind: "text", width: 0.9 },
+      { label: "Amount", kind: "money", width: 1.1 },
       { label: "Tags", kind: "text", width: 1.1 },
       { label: "Notes", kind: "text", width: 1.5 },
       { label: "Receipts", kind: "int", width: 0.9 },
     ],
     rows,
     notes: [
-      "Amounts are as recorded, in each account's own currency. Nothing is converted.",
       "Amounts are positive; the Type column gives the direction. Transfers move money between your own accounts and are not income or expenses.",
-      "Received is filled in only for transfers between accounts in different currencies: the amount that arrived, in the destination account's currency.",
     ],
     truncated: input.ledger.length < input.total ? { shown: input.ledger.length, total: input.total } : undefined,
   };
-}
-
-/** Currencies present in the rows the report reads, base first. */
-export function currenciesIn(base: string, ...lists: Array<Array<{ currency: string }> | undefined>): string[] {
-  const set = new Set<string>([base]);
-  for (const l of lists) for (const r of l ?? []) set.add(r.currency);
-  return [base, ...[...set].filter((c) => c !== base).sort()];
 }
 
 export const reportFileName = (doc: Pick<ReportDoc, "title" | "workspace" | "from" | "to">, ext: string) =>

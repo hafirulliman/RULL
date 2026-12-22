@@ -97,7 +97,6 @@ export interface TransactionInput {
   transfer_account_id: string | null;
   category_id: string | null;
   amount: string;
-  transfer_amount: string | null;
   date: string;
   description: string;
   notes: string | null;
@@ -110,15 +109,11 @@ export function useSaveTransaction() {
     mutationFn: async ({ id, input }: { id?: string; input: TransactionInput }) => {
       const sb = getSupabase();
       const { tags, ...fields } = input;
-      // Decimal strings keep amounts exact; currency is set by the database.
-      const row = {
-        ...fields,
-        amount: fields.amount as unknown as number,
-        transfer_amount: fields.transfer_amount as unknown as number | null,
-      };
+      // Decimal strings keep amounts exact.
+      const row = { ...fields, amount: fields.amount as unknown as number };
       const res = id
         ? await sb.from("transactions").update(row).eq("id", id).select().single()
-        : await sb.from("transactions").insert({ ...row, workspace_id: wsId, currency: "XXX" }).select().single();
+        : await sb.from("transactions").insert({ ...row, workspace_id: wsId }).select().single();
       if (res.error) throw res.error;
       const tagRes = await sb.rpc("set_transaction_tags", { _transaction_id: res.data.id, _names: tags });
       if (tagRes.error) throw tagRes.error;

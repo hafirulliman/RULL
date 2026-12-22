@@ -1,9 +1,8 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, HandCoins, Info, Landmark, Plus, Scale } from "lucide-react";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PeriodPicker, type PeriodChoice } from "@/components/PeriodPicker";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
@@ -14,7 +13,7 @@ import { friendlyError } from "@/lib/errors";
 import { formatMoney, toUnits } from "@/lib/money";
 import { useWs } from "@/lib/wsQuery";
 import { useProfile } from "@/features/account/api";
-import { AccountBalance, accountIcons, useBalanceTotals } from "@/features/accounts/AccountsPage";
+import { AccountBalance, accountIcons, useBalanceTotal } from "@/features/accounts/AccountsPage";
 import { BudgetRow, budgetState } from "@/features/budgets/BudgetRow";
 import { useBudgetProgress } from "@/features/budgets/api";
 import { useLookups } from "@/features/finance/lookups";
@@ -60,7 +59,6 @@ function SeeAll({ to, children = "See all" }: { to: string; children?: ReactNode
 export function DashboardPage() {
   const profile = useProfile();
   const { workspace, canEdit } = useWs();
-  const base = workspace.base_currency;
   const sheet = useTransactionSheet();
   const [params, setParams] = useSearchParams();
   const preset = ((params.get("period") as PeriodPreset | null) ?? "this_month") as PeriodPreset;
@@ -81,14 +79,10 @@ export function DashboardPage() {
   const thisMonth = toISODate(startOfMonth(new Date()));
   const budgets = useBudgetProgress(thisMonth);
   const recurring = useRecurring();
-  const totals = useBalanceTotals(accounts.data);
-  const [showAllCurrencies, setShowAllCurrencies] = useState(false);
+  const total = useBalanceTotal(accounts.data);
 
   const firstName = profile.data?.display_name.split(/\s+/)[0];
-  const baseTotal = totals.find((t) => t.currency === base);
-  const otherTotals = totals.filter((t) => t.currency !== base);
-  const sBase = summary.data?.find((r) => r.currency === base);
-  const sOthers = (summary.data ?? []).filter((r) => r.currency !== base && (Number(r.income) !== 0 || Number(r.expense) !== 0));
+  const sBase = summary.data?.[0];
   const isBusiness = workspace.kind === "business";
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived_at);
   const budgetRows = [...(budgets.data ?? [])].sort((a, b) => Number(b.percent) - Number(a.percent));
@@ -167,33 +161,18 @@ export function DashboardPage() {
             {!ready ? (
               <Skeleton className="mt-2 h-10 w-48" />
             ) : (
-              <p className={cn("mt-1 text-[2.1rem] font-semibold leading-tight tracking-tight tabular sm:text-[2.5rem]", baseTotal && toUnits(baseTotal.total) < 0n && "text-negative")}>
-                {formatMoney(baseTotal?.total ?? 0, base)}
+              <p className={cn("mt-1 text-[2.1rem] font-semibold leading-tight tracking-tight tabular sm:text-[2.5rem]", toUnits(total) < 0n && "text-negative")}>
+                {formatMoney(total)}
               </p>
             )}
             <p className="mt-1 text-[13px] text-muted">
-              Across {activeAccounts.filter((a) => a.include_in_total && a.currency === base).length} {base} account
-              {activeAccounts.filter((a) => a.include_in_total && a.currency === base).length === 1 ? "" : "s"}
+              Across {activeAccounts.filter((a) => a.include_in_total).length} account
+              {activeAccounts.filter((a) => a.include_in_total).length === 1 ? "" : "s"}
               {" · "}
               <Link to="/accounts" className="font-medium text-brand-ink hover:underline">
                 Accounts
               </Link>
             </p>
-            {otherTotals.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                {(showAllCurrencies ? otherTotals : otherTotals.slice(0, 3)).map((t) => (
-                  <Badge key={t.currency} className="tabular">
-                    {formatMoney(t.total, t.currency)}
-                  </Badge>
-                ))}
-                {otherTotals.length > 3 && !showAllCurrencies && (
-                  <button type="button" className="text-xs font-medium text-muted" onClick={() => setShowAllCurrencies(true)}>
-                    +{otherTotals.length - 3} more
-                  </button>
-                )}
-                <span className="text-xs text-muted">shown separately, not converted</span>
-              </div>
-            )}
           </div>
         </Card>
 
@@ -206,12 +185,12 @@ export function DashboardPage() {
             Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-card" />)
           ) : (
             <>
-              <Stat label="Income" icon={<ArrowDownLeft className="size-4 text-positive" />} value={formatMoney(sBase?.income ?? 0, base)} />
-              <Stat label="Expenses" icon={<ArrowUpRight className="size-4 text-negative" />} value={formatMoney(sBase?.expense ?? 0, base)} />
+              <Stat label="Income" icon={<ArrowDownLeft className="size-4 text-positive" />} value={formatMoney(sBase?.income ?? 0)} />
+              <Stat label="Expenses" icon={<ArrowUpRight className="size-4 text-negative" />} value={formatMoney(sBase?.expense ?? 0)} />
               <Stat
                 label={isBusiness ? "Profit" : "Net"}
                 icon={<Scale className="size-4 text-muted" />}
-                value={formatMoney(sBase?.net ?? 0, base, { sign: "always" })}
+                value={formatMoney(sBase?.net ?? 0, { sign: "always" })}
                 tone={toUnits(sBase?.net ?? 0) < 0n ? "negative" : undefined}
                 hint="Income − expenses"
               />
@@ -219,7 +198,7 @@ export function DashboardPage() {
                 <Stat
                   label="Owner drawings"
                   icon={<HandCoins className="size-4 text-muted" />}
-                  value={formatMoney(sBase?.owner_drawings ?? 0, base)}
+                  value={formatMoney(sBase?.owner_drawings ?? 0)}
                   hint="Not a business expense"
                 />
               ) : (
@@ -230,27 +209,11 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {sOthers.length > 0 && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-muted">
-          <Info className="mt-px size-3.5 shrink-0" />
-          <span>
-            Figures above are {base} only. Also this period:{" "}
-            {sOthers.map((r, i) => (
-              <span key={r.currency} className="tabular">
-                {i > 0 && "; "}
-                {r.currency} income {formatMoney(r.income, r.currency)}, expenses {formatMoney(r.expense, r.currency)}
-              </span>
-            ))}
-            . Currencies are never converted automatically.
-          </span>
-        </p>
-      )}
-
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <Suspense fallback={<Skeleton className="h-[340px] rounded-card" />}>
-          <MonthlyChart from={chartFrom} to={period.to} currency={base} />
+          <MonthlyChart from={chartFrom} to={period.to} />
         </Suspense>
-        <CategoryBars from={period.from} to={period.to} currency={base} query={periodQuery} />
+        <CategoryBars from={period.from} to={period.to} query={periodQuery} />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">

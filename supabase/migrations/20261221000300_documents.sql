@@ -67,14 +67,12 @@ create table public.documents (
   -- Merchant or a short title, e.g. "Tesco" or "EA form 2026".
   title         text check (title is null or char_length(btrim(title)) between 1 and 120),
   document_date date not null default current_date check (document_date between date '1900-01-01' and date '2200-12-31'),
-  total         numeric(19, 4) check (total is null or total >= 0),
-  currency      char(3) check (currency is null or currency ~ '^[A-Z]{3}$'),
+  total         numeric(19, 4) check (total is null or total >= 0),  -- RM
   notes         text check (notes is null or char_length(notes) <= 2000),
   created_by    uuid references auth.users (id) on delete set null,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
-  unique (id, workspace_id),
-  constraint documents_total_needs_currency check (total is null or currency is not null)
+  unique (id, workspace_id)
 );
 
 create index documents_workspace_date_idx on public.documents (workspace_id, document_date desc);
@@ -239,7 +237,7 @@ alter table public.transaction_documents enable row level security;
 revoke all on public.documents, public.document_files, public.transaction_documents, public.document_list from anon, authenticated;
 
 grant select, insert, delete on public.documents to authenticated;
-grant update (doc_type, title, document_date, total, currency, notes) on public.documents to authenticated;
+grant update (doc_type, title, document_date, total, notes) on public.documents to authenticated;
 -- Files are immutable once uploaded: no UPDATE.
 grant select, insert, delete on public.document_files to authenticated;
 grant select, insert, delete on public.transaction_documents to authenticated;

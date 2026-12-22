@@ -1,13 +1,13 @@
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { cellCurrency, type ReportColumn, type ReportDoc } from "./model";
+import type { ReportColumn, ReportDoc } from "./model";
 
-function display(v: string | null, col: ReportColumn, currency: string): string {
+function display(v: string | null, col: ReportColumn): string {
   if (v === null || v === "") return "";
   switch (col.kind) {
     case "money":
-      return formatMoney(v, currency);
+      return formatMoney(v);
     case "percent":
       return `${v}%`;
     case "date":
@@ -52,7 +52,7 @@ export function ReportTable({ doc }: { doc: ReportDoc }) {
                 {r.cells.map((v, i) => {
                   const col = doc.columns[i]!;
                   const Cell = i === 0 ? "th" : "td";
-                  const text = display(v, col, cellCurrency(doc, r, i));
+                  const text = display(v, col);
                   const negative = col.kind === "money" && v?.startsWith("-") && !/^-0(\.0*)?$/.test(v);
                   return (
                     <Cell

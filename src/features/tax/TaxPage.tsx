@@ -20,7 +20,7 @@ import { pickRuleSet, useCreateTaxYear, useDeleteTaxYear, useRuleSets, useTaxYea
 import { calculateTax, type TaxProfile, type TaxResult } from "./engine";
 import { IncomeSection, PaymentSection, ReliefSection } from "./TaxLists";
 
-const money = (v: string | number) => formatMoney(v, "MYR");
+const money = (v: string | number) => formatMoney(v);
 
 function profileOf(y: TaxYear): TaxProfile {
   return {

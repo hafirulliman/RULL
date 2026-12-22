@@ -2,7 +2,6 @@ import { Banknote, ChevronDown, CreditCard, HandCoins, Landmark, LineChart, Pigg
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
@@ -31,23 +30,19 @@ export function AccountBalance({ a, className }: { a: AccountWithBalance; classN
   return (
     <span className={cn("text-right", className)}>
       <span className={cn("block font-semibold tabular", toUnits(a.balance) < 0n && !owed && "text-negative")}>
-        {formatMoney(owed ? -a.balance : a.balance, a.currency)}
+        {formatMoney(owed ? -a.balance : a.balance)}
       </span>
       {owed && <span className="block text-xs text-muted">owed</span>}
     </span>
   );
 }
 
-/** Totals per currency over active accounts included in totals (exact BigInt sums). */
-export function useBalanceTotals(accounts: AccountWithBalance[] | undefined) {
-  return useMemo(() => {
-    const by = new Map<string, (number | string)[]>();
-    for (const a of accounts ?? []) {
-      if (a.archived_at || !a.include_in_total) continue;
-      by.set(a.currency, [...(by.get(a.currency) ?? []), a.balance]);
-    }
-    return [...by.entries()].map(([currency, values]) => ({ currency, total: sumAmounts(values) }));
-  }, [accounts]);
+/** Total over active accounts included in totals (exact BigInt sum, RM). */
+export function useBalanceTotal(accounts: AccountWithBalance[] | undefined) {
+  return useMemo(
+    () => sumAmounts((accounts ?? []).filter((a) => !a.archived_at && a.include_in_total).map((a) => a.balance)),
+    [accounts],
+  );
 }
 
 function AccountRow({ a, onClick }: { a: AccountWithBalance; onClick: () => void }) {
@@ -60,7 +55,7 @@ function AccountRow({ a, onClick }: { a: AccountWithBalance; onClick: () => void
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{a.name}</span>
         <span className="block text-[13px] text-muted">
-          {accountTypeLabel[a.type]} · {a.currency}
+          {accountTypeLabel[a.type]}
           {!a.include_in_total && " · not in total"}
         </span>
       </span>
@@ -84,9 +79,7 @@ export function AccountsPage() {
   }, [params, setParams, canEdit]);
   const active = (accounts.data ?? []).filter((a) => !a.archived_at);
   const archived = (accounts.data ?? []).filter((a) => a.archived_at);
-  const totals = useBalanceTotals(accounts.data);
-  const base = totals.find((t) => t.currency === workspace.base_currency);
-  const others = totals.filter((t) => t.currency !== workspace.base_currency);
+  const total = useBalanceTotal(accounts.data);
 
   return (
     <>
@@ -128,19 +121,7 @@ export function AccountsPage() {
         <div className="space-y-4">
           <Card className="p-5 sm:p-6">
             <p className="text-sm text-muted">Total balance</p>
-            <p className="mt-1 text-4xl font-semibold tracking-tight">{formatMoney(base?.total ?? 0, workspace.base_currency)}</p>
-            {others.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {others.map((o) => (
-                  <Badge key={o.currency}>
-                    + {formatMoney(o.total, o.currency)} {o.currency}
-                  </Badge>
-                ))}
-              </div>
-            )}
-            <p className="mt-3 text-xs text-subtle">
-              Accounts in other currencies are shown separately — RULL never converts currencies automatically.
-            </p>
+            <p className="mt-1 text-4xl font-semibold tracking-tight">{formatMoney(total)}</p>
           </Card>
 
           {accountTypeOrder

@@ -539,8 +539,9 @@ add(zap_down(0.55), 45.72, gain=0.2, pan=0.25, bus=sfx)                         
 add(tick(1800), 46.0, gain=0.16, bus=sfx)
 
 # Moments inside scenes.
-add(shimmer(1.0, 1568), 16.55, gain=0.08, bus=sfx)                                 # balance card rises
-add(whoosh(0.5, 900, 6000), 16.4, gain=0.1, bus=sfx)
+add(shimmer(1.0, 1568), 16.45, gain=0.08, bus=sfx)                                 # balance card rises
+add(whoosh(0.5, 900, 6000), 16.3, gain=0.1, bus=sfx)
+add(whoosh(0.45, 5000, 900), 17.3, gain=0.08, bus=sfx)                             # card settles back
 for i in range(4):                                                                  # account-type chips
     add(tick((1760, 1975, 2217, 2637)[i]), 21.0 + i * 0.25, gain=0.2, pan=-0.3 + 0.2 * i, bus=sfx)
 for k, f in enumerate((523.3, 784.0)):                                              # budget card: soft two-note bloop

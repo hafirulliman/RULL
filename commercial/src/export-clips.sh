@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p assets/footage
-for c in dashboard switch receipt tax reports; do
+for c in dashboard accounts budgets recurring library tax switch; do
   python3 - "$c" <<'PY'
 import json, sys
 c = sys.argv[1]

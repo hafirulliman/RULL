@@ -334,7 +334,7 @@ function updatePapers(t) {
 // Cards that rise out of the screen: a crop of a real recorded frame, lifted towards
 // the camera while the screen behind dims. rect = CSS px of the 393 × 852 app view.
 const POPS = [
-  { a: 16.4, b: 19.3, clip: "dashboard", ct: 0.6, rect: [16, 268, 361, 130] },
+  { a: 16.3, b: 17.8, clip: "dashboard", ct: 0.6, rect: [16, 268, 361, 130] }, // back in place before the scroll
   { a: 26.6, b: 29.5, clip: "budgets", ct: 4.0, rect: [16, 507, 361, 93] },
 ];
 const popGroup = new THREE.Group(); phone.add(popGroup);

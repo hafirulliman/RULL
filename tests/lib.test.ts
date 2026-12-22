@@ -20,6 +20,8 @@ describe("friendlyError", () => {
     expect(friendlyError({ message: "Email logins are disabled", code: "email_provider_disabled" })).toMatch(/Email provider/);
     expect(friendlyError({ message: "Invalid path specified in request URL" })).toMatch(/VITE_SUPABASE_URL/);
   });
+  it("says when the database is missing a migration", () =>
+    expect(friendlyError({ code: "PGRST202", message: "Could not find the function public.start_training(_kind) in the schema cache" })).toMatch(/SQL Editor/));
   it("never leaks unknown raw messages", () =>
     expect(friendlyError({ message: "relation secret_table does not exist" })).toBe("Something went wrong. Please try again."));
 });

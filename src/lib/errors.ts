@@ -21,6 +21,9 @@ export function friendlyError(error: unknown, fallback = "Something went wrong. 
     return "Email sign-in is turned off. In Supabase → Authentication → Sign In / Providers, turn the Email provider on.";
   if (/invalid path specified/i.test(msg))
     return "RULL's Supabase URL is wrong. In Vercel, VITE_SUPABASE_URL must be just https://<project>.supabase.co, then redeploy.";
+  // The app is newer than the database: a migration hasn't been run yet.
+  if (["PGRST202", "PGRST204", "42883", "42703"].includes(e.code ?? "") || /could not find the function/i.test(msg))
+    return "RULL's database needs an update. Run the newest file in supabase/migrations in the Supabase SQL Editor, then try again.";
   if (/weak password|password should/i.test(msg)) return msg;
   if (e.code === "42501") return "You don't have permission to do that.";
   // Our own validation triggers raise readable messages; raw CHECK failures don't.

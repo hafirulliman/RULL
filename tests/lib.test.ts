@@ -19,7 +19,7 @@ describe("friendlyError", () => {
 });
 
 describe("newPasswordSchema", () => {
-  it("accepts a strong password", () => expect(newPasswordSchema.safeParse("LumaStrong2026").success).toBe(true));
+  it("accepts a strong password", () => expect(newPasswordSchema.safeParse("RullStrong2026").success).toBe(true));
   it.each(["short1A", "alllowercase123", "ALLUPPERCASE123", "NoDigitsHereAtAll"])("rejects %s", (p) =>
     expect(newPasswordSchema.safeParse(p).success).toBe(false),
   );

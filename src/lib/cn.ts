@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// Teach tailwind-merge LUMA's custom tokens so overrides resolve predictably.
+// Teach tailwind-merge RULL's custom tokens so overrides resolve predictably.
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {

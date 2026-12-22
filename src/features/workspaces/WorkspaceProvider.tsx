@@ -16,7 +16,7 @@ interface WorkspaceContextValue {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
-const storageKey = (userId: string) => `luma.ws.${userId}`;
+const storageKey = (userId: string) => `rull.ws.${userId}`;
 
 function readStored(userId: string): string | null {
   try {
@@ -76,7 +76,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   // Keep <title> informative when switching.
   useEffect(() => {
-    if (active) document.title = `LUMA · ${active.workspace.name}`;
+    if (active) document.title = `RULL · ${active.workspace.name}`;
   }, [active]);
 
   if (memberships.isPending || prefs.isPending) return <FullScreenLoader />;

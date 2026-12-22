@@ -9,7 +9,7 @@ import { currencyDecimals, formatPlain, toCurrencyDecimal } from "@/lib/money";
 import type { ExportFormat } from "./api";
 import { cellCurrency, periodText, reportFileName, type ReportColumn, type ReportDoc } from "./model";
 
-const DISCLAIMER = "Prepared from your own records in LUMA. Not an official or audited statement.";
+const DISCLAIMER = "Prepared from your own records in RULL. Not an official or audited statement.";
 
 const moneyLabel = (doc: ReportDoc, c: ReportColumn) => (c.kind === "money" && doc.kind !== "transactions" ? `${c.label} (${doc.currency})` : c.label);
 
@@ -133,7 +133,7 @@ async function loadImage(src: string): Promise<{ data: string; w: number; h: num
 }
 
 export async function reportToPdf(doc: ReportDoc): Promise<Blob> {
-  const [{ jsPDF }, { autoTable }, logo] = await Promise.all([import("jspdf"), import("jspdf-autotable"), loadImage("/brand/luma-wordmark.png")]);
+  const [{ jsPDF }, { autoTable }, logo] = await Promise.all([import("jspdf"), import("jspdf-autotable"), loadImage("/brand/rull-wordmark.png")]);
   const landscape = doc.columns.length > 7;
   const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: landscape ? "landscape" : "portrait" });
   const W = pdf.internal.pageSize.getWidth();
@@ -146,7 +146,7 @@ export async function reportToPdf(doc: ReportDoc): Promise<Blob> {
     return r.text;
   };
 
-  // Header: the LUMA wordmark exactly as supplied, scaled with its aspect ratio kept.
+  // Header: the RULL wordmark exactly as supplied, scaled with its aspect ratio kept.
   let y = M;
   if (logo) {
     const h = 22;

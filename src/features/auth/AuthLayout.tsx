@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LumaIcon, LumaWordmark } from "@/components/brand/Logo";
+import { RullLogo } from "@/components/brand/Logo";
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
@@ -11,8 +11,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       />
       <main className="relative mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6 py-10">
         <div className="mb-10 flex flex-col items-center gap-5 animate-rise">
-          <LumaIcon size={76} className="shadow-pop" />
-          <LumaWordmark height={26} />
+          <RullLogo height={44} />
         </div>
         <div className="animate-rise [animation-delay:60ms]">
           <h1 className="text-center text-2xl font-semibold tracking-tight">{title}</h1>

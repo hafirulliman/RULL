@@ -1,12 +1,11 @@
-import { LumaIcon, LumaWordmark } from "@/components/brand/Logo";
+import { RullLogo } from "@/components/brand/Logo";
 
 /** Shown when the Supabase environment variables are missing or unsafe. */
 export function SetupRequiredPage({ problem }: { problem: string }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-8 px-6 py-12">
       <div className="flex items-center gap-3">
-        <LumaIcon size={44} />
-        <LumaWordmark height={20} />
+        <RullLogo height={32} />
       </div>
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Configuration needed</h1>

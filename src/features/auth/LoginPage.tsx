@@ -43,7 +43,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Sign in to your LUMA account">
+    <AuthLayout title="Welcome back" subtitle="Sign in to your RULL account">
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <Field
           label="Email"

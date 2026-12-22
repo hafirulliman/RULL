@@ -71,7 +71,7 @@ function ProfileSection() {
   if (profile.isError) return <ErrorState message={friendlyError(profile.error)} onRetry={() => profile.refetch()} />;
 
   return (
-    <Section title="Profile" description="How your name appears in LUMA.">
+    <Section title="Profile" description="How your name appears in RULL.">
       {profile.isPending ? (
         <Skeleton className="h-12 w-full" />
       ) : (
@@ -295,7 +295,7 @@ function NotificationsSection() {
   }
 
   return (
-    <Section title="Notifications" description="Reminders appear under the bell when you open LUMA. They cover every workspace you belong to.">
+    <Section title="Notifications" description="Reminders appear under the bell when you open RULL. They cover every workspace you belong to.">
       {prefsQuery.isPending ? (
         <Skeleton className="h-40 w-full" />
       ) : (
@@ -314,7 +314,7 @@ function NotificationsSection() {
           <Toggle label="Budgets" description="When spending reaches a budget's alert level, or goes over." checked={prefs.budgets} onChange={(v) => change({ budgets: v })} />
           <Toggle label="Tax filing deadline" description="From 60 days before LHDN's e-Filing deadline, until you mark the year as filed." checked={prefs.tax} onChange={(v) => change({ tax: v })} />
           <p className="pt-2 text-[13px] text-muted">
-            LUMA doesn't send phone push notifications or emails yet. That needs a push service running on a schedule, which isn't set up, so reminders only show
+            RULL doesn't send phone push notifications or emails yet. That needs a push service running on a schedule, which isn't set up, so reminders only show
             inside the app.
           </p>
         </div>
@@ -379,7 +379,7 @@ export function SettingsPage() {
       </div>
       <ConfirmDialog
         open={confirmSignOut}
-        title="Sign out of LUMA?"
+        title="Sign out of RULL?"
         description="You'll need your email and password to sign in again on this device."
         confirmLabel="Sign out"
         destructive

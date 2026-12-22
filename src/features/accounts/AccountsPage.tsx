@@ -139,7 +139,7 @@ export function AccountsPage() {
               </div>
             )}
             <p className="mt-3 text-xs text-subtle">
-              Accounts in other currencies are shown separately — LUMA never converts currencies automatically.
+              Accounts in other currencies are shown separately — RULL never converts currencies automatically.
             </p>
           </Card>
 

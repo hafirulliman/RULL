@@ -7,7 +7,7 @@
  *
  *   SUPABASE_URL=https://<ref>.supabase.co \
  *   SUPABASE_SECRET_KEY=<secret key from Project Settings → API keys> \
- *   npm run restore:receipts -- ./luma-receipts-backup
+ *   npm run restore:receipts -- ./rull-receipts-backup
  *
  * * Only uploads files the restored database lists in document_files.
  * * Checks every file against the SHA-256 recorded at upload before sending it.

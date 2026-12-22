@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type ThemeChoice = "system" | "light" | "dark";
-const KEY = "luma.theme";
+const KEY = "rull.theme";
 
 interface ThemeContextValue {
   theme: ThemeChoice;

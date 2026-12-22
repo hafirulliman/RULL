@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Migration 0001 · Foundation
+-- RULL · Migration 0001 · Foundation
 -- Profiles, workspaces, workspace membership, user preferences, activity log.
 --
 -- Security model (summary — see docs/ARCHITECTURE.md):
@@ -304,7 +304,7 @@ begin
     coalesce(
       nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''),
       nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
-      'LUMA user'
+      'RULL user'
     ),
     80
   );
@@ -381,7 +381,7 @@ grant execute on function public.create_workspace(text, public.workspace_kind, t
 
 -- -----------------------------------------------------------------------------
 -- Table privileges (defence in depth on top of RLS).
--- anon (signed-out) gets nothing at all on LUMA tables.
+-- anon (signed-out) gets nothing at all on RULL tables.
 -- -----------------------------------------------------------------------------
 revoke all on public.profiles, public.workspaces, public.workspace_members,
               public.user_preferences, public.activity_logs from anon;

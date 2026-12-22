@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Tax tests (pgTAP)
+-- RULL · Tax tests (pgTAP)
 -- Tax records are private to one person; rule sets are read-only reference
 -- data; a filed year is read-only; only verified rules can be pinned.
 -- =============================================================================

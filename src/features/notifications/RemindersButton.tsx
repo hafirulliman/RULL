@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, CalendarClock, Landmark, PiggyBank, X } from "lucide-react";
+import { AlertTriangle, Bell, CalendarClock, Landmark, Target, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { useWorkspace } from "@/features/workspaces/WorkspaceProvider";
 import { useDismissReminder, useReminders } from "./api";
 import type { Reminder } from "./model";
 
-const kindIcon = { recurring: CalendarClock, budget: PiggyBank, tax: Landmark } as const;
+const kindIcon = { recurring: CalendarClock, budget: Target, tax: Landmark } as const;
 const toneClass = {
   critical: "bg-negative-soft text-negative",
   warning: "bg-warning-soft text-warning",
@@ -75,7 +75,7 @@ function RemindersDialog({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="Reminders"
-      description="Shown when you open LUMA. Change what appears in Settings → Notifications."
+      description="Shown when you open RULL. Change what appears in Settings → Notifications."
     >
       {loading && reminders.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">Checking…</p>

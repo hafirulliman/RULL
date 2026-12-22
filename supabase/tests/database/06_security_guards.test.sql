@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Security guard tests (pgTAP)
+-- RULL · Security guard tests (pgTAP)
 -- Whole-database checks that catch a future migration forgetting a rule:
 -- every table protected by RLS, nothing reachable without signing in,
 -- functions safe from search_path tricks, receipts bucket private.
@@ -46,7 +46,7 @@ select is(
   (select coalesce(string_agg(n.nspname || '.' || p.proname, ', '), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private')
      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) s where s like 'search_path=%')),
-  '', 'every LUMA function pins its search_path');
+  '', 'every RULL function pins its search_path');
 
 select is(
   (select coalesce(string_agg(c.relname, ', '), '') from pg_class c

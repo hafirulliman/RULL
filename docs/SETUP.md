@@ -1,12 +1,12 @@
-# LUMA — Setup, Deployment & Operations
+# RULL — Setup, Deployment & Operations
 
-Everything you need to run LUMA locally, create the production backend,
+Everything you need to run RULL locally, create the production backend,
 deploy to Vercel, and keep the data safe.
 
 > **Two keys, two rules.**
 > The **publishable** (anon) key goes in the app — it's safe in the browser.
 > The **secret / service_role** key never goes in the app, in any `VITE_`
-> variable, in Git, or in Vercel. LUMA refuses to start if it detects one.
+> variable, in Git, or in Vercel. RULL refuses to start if it detects one.
 
 ---
 
@@ -75,7 +75,7 @@ Useful scripts:
      to **10** and password requirements to **lowercase, uppercase letters and
      digits** (matches the app).
    * **URL Configuration:**
-     * Site URL: your Vercel production URL, e.g. `https://luma-xyz.vercel.app`
+     * Site URL: your Vercel production URL, e.g. `https://rull-xyz.vercel.app`
      * Redirect URLs: add `https://<your-domain>/update-password` and
        `http://localhost:5173/update-password`.
    * **SMTP (recommended):** Supabase's built-in email sender only sends a few
@@ -118,8 +118,8 @@ Useful scripts:
 5. Put the final URL into Supabase *Site URL* and *Redirect URLs* (step 2.3).
 
 `vercel.json` also sets security headers: a strict Content-Security-Policy
-(scripts only from LUMA itself), no framing, HSTS, and camera allowed only for
-LUMA (for receipt capture). If you edit the inline script in `index.html`,
+(scripts only from RULL itself), no framing, HSTS, and camera allowed only for
+RULL (for receipt capture). If you edit the inline script in `index.html`,
 `npm test` will tell you to update its CSP hash.
 
 ---
@@ -128,8 +128,8 @@ LUMA (for receipt capture). If you edit the inline script in `index.html`,
 
 1. Open the Vercel URL in **Safari**.
 2. Share button → **Add to Home Screen** → Add.
-3. LUMA opens full-screen with its own icon. Updates install automatically;
-   when a new version is ready, LUMA shows an **Update** button.
+3. RULL opens full-screen with its own icon. Updates install automatically;
+   when a new version is ready, RULL shows an **Update** button.
 
 Password reset on iPhone: request the reset **from Safari** (not from the
 installed app), because the email link opens in Safari and must match the
@@ -141,7 +141,7 @@ browser that asked for it. Then sign in again inside the app.
 
 Financial and tax records must not be lost. Recommended, in order:
 
-1. **Supabase Pro plan** (when you start relying on LUMA): daily automated
+1. **Supabase Pro plan** (when you start relying on RULL): daily automated
    backups with 7-day retention, restorable from the dashboard; add the
    Point-in-Time Recovery add-on for minute-level restore. Free projects
    also pause after a week of inactivity.
@@ -151,7 +151,7 @@ Financial and tax records must not be lost. Recommended, in order:
    ```bash
    # Connection string: Dashboard → Connect → Session pooler (put in your DB password).
    npx supabase db dump --db-url "postgresql://postgres.<ref>:<db-password>@<host>:5432/postgres" \
-     --data-only --use-copy --schema auth,public -f "luma-data-$(date +%F).sql"
+     --data-only --use-copy --schema auth,public -f "rull-data-$(date +%F).sql"
    ```
 
    This saves every row of your data **and the sign-in accounts** (`auth`
@@ -166,7 +166,7 @@ Financial and tax records must not be lost. Recommended, in order:
    ```bash
    SUPABASE_URL=https://<ref>.supabase.co \
    SUPABASE_SECRET_KEY=<secret key: Project Settings → API keys> \
-   npm run backup:receipts -- ~/LUMA-backups/receipts
+   npm run backup:receipts -- ~/RULL-backups/receipts
    ```
 
    It downloads every original file, checks each against the SHA-256
@@ -199,7 +199,7 @@ nothing of the first user's data:
    psql "<new project's Session pooler connection string>" --single-transaction -v ON_ERROR_STOP=1 \
      -c "set session_replication_role = replica" \
      -c "delete from public.tax_rule_sets" \
-     -f luma-data-YYYY-MM-DD.sql
+     -f rull-data-YYYY-MM-DD.sql
    ```
 
    * `session_replication_role = replica` loads rows exactly as they were,
@@ -218,7 +218,7 @@ nothing of the first user's data:
    ```bash
    SUPABASE_URL=https://<new-ref>.supabase.co \
    SUPABASE_SECRET_KEY=<new project's secret key> \
-   npm run restore:receipts -- ~/LUMA-backups/receipts
+   npm run restore:receipts -- ~/RULL-backups/receipts
    ```
 
 5. Point Vercel at the new project (`VITE_SUPABASE_URL`,
@@ -270,12 +270,12 @@ On your phone, in the installed app (or Safari):
 If an update doesn't appear in the installed app, close it fully and reopen;
 when the **Update** button shows, tap it.
 
-## 8. Real-iPhone checklist (once, before relying on LUMA)
+## 8. Real-iPhone checklist (once, before relying on RULL)
 
 Automated tests emulate iPhone sizes in Chromium, which is not the same as
 Safari on a real iPhone. Check these by hand once on each of your phones:
 
-- [ ] Add to Home Screen shows the orange LUMA icon and name; launching shows
+- [ ] Add to Home Screen shows the orange RULL icon and name; launching shows
       the splash screen (not a white flash), with no Safari address bar.
 - [ ] The top bar sits below the notch/Dynamic Island; the bottom tab bar sits
       above the home indicator; nothing is hidden behind either.
@@ -284,11 +284,11 @@ Safari on a real iPhone. Check these by hand once on each of your phones:
 - [ ] Add receipt → **Take photo** opens the camera; the photo uploads and its
       preview shows. Also try a PDF from Files.
 - [ ] Rotate to landscape and back: no content cut off.
-- [ ] Dark mode (Control Centre) switches LUMA when Appearance is "System".
-- [ ] Lock the phone for a few minutes, reopen LUMA: still signed in, data
+- [ ] Dark mode (Control Centre) switches RULL when Appearance is "System".
+- [ ] Lock the phone for a few minutes, reopen RULL: still signed in, data
       refreshes.
-- [ ] Turn on Airplane Mode and open LUMA: it says "You're offline" (not a
-      blank screen). Turn Airplane Mode off: LUMA continues by itself.
+- [ ] Turn on Airplane Mode and open RULL: it says "You're offline" (not a
+      blank screen). Turn Airplane Mode off: RULL continues by itself.
 - [ ] Settings → Security → change password works; password reset email
       link (opened in Safari) works.
 

@@ -16,7 +16,7 @@ export function UpdatePrompt() {
 
   useEffect(() => {
     if (!needRefresh) return;
-    toast("A new version of LUMA is available", {
+    toast("A new version of RULL is available", {
       duration: Infinity,
       action: { label: "Update", onClick: () => updateServiceWorker(true) },
     });

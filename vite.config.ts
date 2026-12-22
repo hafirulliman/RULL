@@ -19,8 +19,8 @@ export default defineConfig({
       injectRegister: false,
       manifest: {
         id: "/",
-        name: "LUMA Finance",
-        short_name: "LUMA",
+        name: "RULL Finance",
+        short_name: "RULL",
         description: "Personal and business finance, receipts and Malaysian tax records.",
         lang: "en-MY",
         start_url: "/",

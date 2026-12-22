@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Migration 0002 · Core finance
+-- RULL · Migration 0002 · Core finance
 -- Accounts, categories, tags, transactions (incl. transfers), recurring
 -- transactions, budgets, plus the SQL that computes balances and summaries.
 --

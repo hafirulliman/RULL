@@ -12,7 +12,7 @@ export function RouteError() {
     <div className="mx-auto max-w-md space-y-4 p-6 pt-24">
       <ErrorState message={message} />
       <Button variant="secondary" onClick={() => window.location.assign("/")}>
-        Reload LUMA
+        Reload RULL
       </Button>
     </div>
   );

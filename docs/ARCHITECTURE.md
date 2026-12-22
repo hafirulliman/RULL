@@ -1,6 +1,6 @@
-# LUMA — Architecture & Implementation Plan
+# RULL — Architecture & Implementation Plan
 
-This document is the plan of record for LUMA. It explains *what* we are
+This document is the plan of record for RULL. It explains *what* we are
 building, *how* the pieces fit together, and *why* each decision was made.
 It is updated as each phase lands.
 
@@ -8,7 +8,7 @@ It is updated as each phase lands.
 
 ## 1. Starting point
 
-The repository was empty (no commits, no code, no deployment config), so LUMA
+The repository was empty (no commits, no code, no deployment config), so RULL
 is a greenfield build. Nothing existing had to be preserved or migrated.
 
 ---
@@ -177,7 +177,7 @@ never logged).
   browser, sums use whole numbers of 1/10,000 units (BigInt), so
   0.10 + 0.20 is exactly 0.30. Amounts are sent to the API as text.
 * **Recurring payments are recorded when you confirm them.** When a bill is
-  due, LUMA shows it as due or overdue and you tap *Record* (or *Skip*).
+  due, RULL shows it as due or overdue and you tap *Record* (or *Skip*).
   Nothing is posted behind your back, because real bills often vary. Dates
   never drift: the 31st becomes 30 Nov, 31 Dec, 28 Feb, 31 Mar. A unique
   index makes it impossible to record the same date twice, even from two
@@ -259,12 +259,12 @@ never logged).
   after you enter a rate yourself under Settings → Exchange rates. It uses
   the latest rate on or before the end of the period, converts exactly
   (BigInt, rounded half away from zero), lists every rate it used, and names
-  any currency it had to leave out. LUMA never fetches rates.
+  any currency it had to leave out. RULL never fetches rates.
 * **Exports are made on your device.** CSV is RFC 4180 with a UTF-8 BOM so
   Excel shows "₩" and non-English text. Text that starts with `= + - @` gets
   a leading apostrophe so a spreadsheet can't run it as a formula (CSV
   injection). Excel files hold real numbers with currency-aware formats.
-  PDFs are A4 with the LUMA wordmark (unaltered, aspect ratio kept), page
+  PDFs are A4 with the RULL wordmark (unaltered, aspect ratio kept), page
   numbers, and "Not an official or audited statement". On iPhone the share
   sheet opens ("Save to Files", Mail…); elsewhere the file downloads.
 * **The PDF and Excel libraries load only when you export.** They are kept
@@ -303,7 +303,7 @@ payments can't be added, changed or deleted until you reopen it.
   YA 2025 explanatory notes (tax schedule, Part G reliefs G1–G22, rebates in
   B21, approved gifts in Part F), read on 21 Dec 2026. LHDN had not yet
   published the YA 2026 notes, so a YA 2026 record shows "Rules for YA 2026
-  aren't verified in LUMA yet". Your income and payments are saved, but no
+  aren't verified in RULL yet". Your income and payments are saved, but no
   estimate is made.
 * **Checked against LHDN's own example.** The tests load the YA 2025 rule
   set straight from the migration and reproduce the notes' worked example
@@ -324,8 +324,8 @@ payments can't be added, changed or deleted until you reopen it.
   listed and named in a warning. Receipts from any of your workspaces can be
   attached as evidence.
 * **Business income is your choice.** You can start a business income line
-  from a LUMA business's net profit for that year (a loss counts as zero).
-  LUMA warns that tax needs *statutory* income (adjusted income less capital
+  from a RULL business's net profit for that year (a loss counts as zero).
+  RULL warns that tax needs *statutory* income (adjusted income less capital
   allowances), which it doesn't calculate. Owner drawings are never income.
 * **What isn't calculated is said, not guessed:** non-resident tax (no
   verified rate in these sources; the estimate is replaced by a notice), the
@@ -392,14 +392,14 @@ payments can't be added, changed or deleted until you reopen it.
   overlap and the add-transaction sheet. It found 40 px icon buttons, 20 px
   links, a small toggle row and a sideways-scrolling table that couldn't be
   reached by keyboard, all fixed.
-* **Colour contrast:** white text on the brand orange measured 3.6:1 (needs
-  4.5:1). Filled buttons now use a slightly deeper shade of the same orange
-  (`--color-brand-solid` `#CC4B1A`). Grey helper text and the red/green/amber
+* **Colour contrast:** white text on the brand orange is below 4.5:1, so
+  filled buttons use a deeper shade of the same orange
+  (`--color-brand-solid`; see "Rebrand to RULL" for the current values). Grey helper text and the red/green/amber
   colours were also darkened slightly in light mode. **The logo files and
   artwork are unchanged.** axe finds 0 WCAG A/AA problems on 10 pages in
   light and dark, and Lighthouse scores the sign-in page 99 (performance),
   100 (accessibility) and 100 (best practices).
-* **Offline:** opening LUMA with no connection used to show the splash
+* **Offline:** opening RULL with no connection used to show the splash
   forever. It now says "You're offline" and continues by itself when the
   connection returns. While using the app, a banner explains that nothing
   can be loaded or saved. Data is never stored on the phone for offline use.
@@ -425,7 +425,7 @@ payments can't be added, changed or deleted until you reopen it.
 * **Not built:** push notifications to the phone's lock screen, and email.
   They need a push service (VAPID keys, an Edge Function, a scheduler and
   per-device subscriptions); on iPhone they also need iOS 16.4+ and the app
-  installed. Reminders show only when LUMA is opened.
+  installed. Reminders show only when RULL is opened.
 
 **Deployment readiness.**
 * GitHub Actions CI (`.github/workflows/ci.yml`): typecheck, lint, unit
@@ -440,6 +440,37 @@ payments can't be added, changed or deleted until you reopen it.
   Supabase and Vercel accounts. `SETUP.md` has the checklist, the
   post-deploy smoke test and a real-iPhone checklist.
 
+### Rebrand to RULL
+
+The app was renamed from LUMA to RULL before its first production deploy.
+
+* **Artwork:** `brand/source/rull-brand-sheet.png` is the supplied brand sheet,
+  kept unchanged. `scripts/generate-brand-assets.py` crops the logo mark and
+  the horizontal logo from it, and removes the white background by colour
+  unmixing (each edge pixel is treated as a blend of white and its nearest
+  solid ink colour, so smooth edges are kept). Nothing is redrawn.
+* **App icon and favicon:** the mark on a white square, at the size and
+  position measured from the sheet's "Favicon / App icon" tile. iOS and
+  Android round the corners themselves. iPhone launch screens are rebuilt
+  from it.
+* **Dark mode:** the horizontal logo's "RULL" letters are dark grey and
+  would disappear on the dark background. In dark mode only those letters
+  are shown light (`#F4F4F5`); the orange mark is unchanged. The light-mode
+  file is the sheet's artwork as is.
+* **Colours:** brand `#FE720A` (median of the mark). White text on it is
+  2.75:1, below the 4.5:1 minimum, so filled buttons, the add button and
+  switches use `#C15301` (4.67:1), and orange text uses `#AD4A01` (≥4.5:1
+  on white and on the pale orange background). Chart colours are unchanged.
+* **Name:** every visible "LUMA" is now "RULL", including texts stored in
+  the database (default display name, tax notes). The migrations had not
+  been deployed, so they were edited in place and the local database was
+  rebuilt; this is not allowed once production exists. Browser storage keys
+  changed too (`rull.*`), so anyone signed in locally signs in again. The
+  local Supabase project ID stays `luma` (it only names Docker containers on
+  a developer's computer).
+* **Budget icon:** the piggy bank is now a target (navigation, Budgets page,
+  reminders). Savings accounts and the category icon choices keep it.
+
 ---
 
 ## 5. UI/UX plan
@@ -447,10 +478,10 @@ payments can't be added, changed or deleted until you reopen it.
 * **Mobile first.** Bottom tab bar (Home, Activity, Receipts, Reports, More)
   with safe-area padding; sheets slide up from the bottom for one-handed use.
   Desktop gets a sidebar with the workspace switcher at the top.
-* **Design tokens** (`src/styles/index.css`): brand orange `#E45D29` (sampled
-  from the official wordmark), white/soft-grey surfaces in light mode,
+* **Design tokens** (`src/styles/index.css`): brand orange `#FE720A` (sampled
+  from the RULL logo mark), white/soft-grey surfaces in light mode,
   charcoal surfaces in dark mode; same layout in both. Filled buttons with
-  white text use `brand-solid` `#CC4B1A` (same hue, deeper) to meet 4.5:1
+  white text use `brand-solid` `#C15301` (same hue, deeper) to meet 4.5:1
   contrast.
 * Inter variable font with tabular figures for amounts.
 * Every data view has loading (skeleton), empty, and error states; destructive
@@ -586,9 +617,11 @@ scroll area, now allowed in the config).
 
 ## 8. Risks & open items
 
-1. **Brand asset resolution.** The supplied icon is 440×440 px, so the 512 px
-   PWA icon is upscaled and slightly soft. Please supply the icon at ≥1024 px
-   (ideally SVG) and the wordmark as SVG/large PNG; re-run
+1. **Brand asset resolution.** The logo is cropped from a 1448×1086 brand
+   sheet marked "Draft 1": the mark is about 414 px wide, enough for every
+   icon size (the 512 px icon needs it at 323 px), but the wordmark is only
+   607 px wide. When the logo is final, supply it as SVG (or large PNGs of
+   the mark and horizontal logo on transparent backgrounds) and re-run
    `npm run brand:assets`.
 2. **Tax rules need adding each year.** Only YA 2025 is verified. YA 2026
    must be added from LHDN's YA 2026 Form BE notes once published (Budget
@@ -634,10 +667,10 @@ scroll area, now allowed in the config).
 13. **Tax records are not in the activity log.** The activity log is per
    workspace and tax records belong to a person, so changes to tax records
    aren't logged there. Each row still has `created_at` and `updated_at`.
-14. **Some relief conditions can't be checked by LUMA** (e.g. G11 is for
+14. **Some relief conditions can't be checked by RULL** (e.g. G11 is for
    women only, G21(ii) once every three years, G22 only one of (i) or (ii)).
    They're shown in each relief's help text, and you confirm each claim.
-15. **No push or email notifications.** Reminders appear only when LUMA is
+15. **No push or email notifications.** Reminders appear only when RULL is
     opened (see Phase 6 for what push would need).
 16. **Not deployed yet.** Production needs the owner's Supabase project and
     Vercel account (`SETUP.md` §2–3). The restore procedure was rehearsed

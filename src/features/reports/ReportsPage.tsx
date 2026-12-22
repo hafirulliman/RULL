@@ -290,7 +290,7 @@ export function ReportsPage() {
               {exporting === f && <span className="text-sm text-muted">Preparing…</span>}
             </button>
           ))}
-          <p className="pt-1 text-xs text-muted">Files are made on this device. LUMA records that an export happened (type and dates), never the amounts.</p>
+          <p className="pt-1 text-xs text-muted">Files are made on this device. RULL records that an export happened (type and dates), never the amounts.</p>
         </div>
       </Dialog>
     </>

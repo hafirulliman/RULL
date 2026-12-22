@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA Phase 3: receipts and documents
+-- RULL Phase 3: receipts and documents
 --
 -- * Private Storage bucket "receipts". Object path:
 --     {workspace_id}/{yyyy}/{document_id}/{file_id}.{ext}

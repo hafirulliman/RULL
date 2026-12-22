@@ -5,9 +5,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* -----------------------------------------------------------------------------
-   LUMA design tokens
+   RULL design tokens
    Semantic colours are CSS variables so light and dark mode share one layout.
-   Brand orange is sampled from the official wordmark (#E45D29).
+   Brand orange is sampled from the RULL logo mark (#FE720A).
 ----------------------------------------------------------------------------- */
 :root {
   --color-bg: #ffffff;
@@ -20,15 +20,16 @@
   --color-muted: #6b6b75;
   --color-subtle: #70707a; /* ≥4.5:1 on white and surface (WCAG AA text) */
 
-  --color-brand: #e45d29;
-  --color-brand-hover: #d2501f;
+  /* RULL orange, sampled from the logo mark (median of its gradient). */
+  --color-brand: #fe720a;
+  --color-brand-hover: #ea6401;
   --color-brand-fg: #ffffff;
-  /* Filled buttons with white text: a deeper shade of the brand orange so the
-     label reaches 4.5:1 (WCAG AA). The logo and accents keep --color-brand. */
-  --color-brand-solid: #cc4b1a;
-  --color-brand-solid-hover: #b54317;
-  --color-brand-soft: #fdeee7;
-  --color-brand-ink: #b8461b;
+  /* Filled buttons and controls with white text/icons: a deeper shade of the
+     same orange so they reach 4.5:1 (WCAG AA). The logo keeps its own colours. */
+  --color-brand-solid: #c15301;
+  --color-brand-solid-hover: #ad4a01;
+  --color-brand-soft: #fff0e5;
+  --color-brand-ink: #ad4a01; /* orange text: ≥4.5:1 on white and brand-soft */
 
   --color-positive: #127f45; /* status text ≥4.5:1 on white and surface */
   --color-positive-soft: #e7f6ee;
@@ -58,13 +59,13 @@
   --color-muted: #a1a1aa;
   --color-subtle: #85858e; /* ≥4.5:1 on dark bg and cards */
 
-  --color-brand: #f0662f;
-  --color-brand-hover: #f57a47;
+  --color-brand: #fe720a;
+  --color-brand-hover: #fe8820;
   --color-brand-fg: #ffffff;
-  --color-brand-solid: #cc4b1a;
-  --color-brand-solid-hover: #b54317;
-  --color-brand-soft: #3a2219;
-  --color-brand-ink: #ff9a6e;
+  --color-brand-solid: #c15301;
+  --color-brand-solid-hover: #ad4a01;
+  --color-brand-soft: #3b2414;
+  --color-brand-ink: #ffa366;
 
   --color-positive: #3fbf78;
   --color-positive-soft: #163223;
@@ -175,19 +176,19 @@
 @utility pr-safe { padding-right: env(safe-area-inset-right); }
 
 /* Pre-React splash (index.html). */
-.luma-splash {
+.rull-splash {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
   background: var(--color-bg);
 }
-.luma-splash img {
+.rull-splash img {
   border-radius: 22%;
   box-shadow: var(--shadow-pop);
-  animation: luma-pulse 1.6s ease-in-out infinite;
+  animation: rull-pulse 1.6s ease-in-out infinite;
 }
-@keyframes luma-pulse {
+@keyframes rull-pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(0.96); opacity: 0.85; }
 }

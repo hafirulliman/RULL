@@ -1,4 +1,4 @@
--- LUMA Phase 5: verified rule set for Year of Assessment 2025 (income earned in 2025, filed in 2026).
+-- RULL Phase 5: verified rule set for Year of Assessment 2025 (income earned in 2025, filed in 2026).
 --
 -- Every figure below was read from the official LHDN documents listed in `sources`
 -- on 2026-12-21: the resident tax scale (Tax Schedule, page 36 of the Form BE notes,
@@ -497,16 +497,16 @@ values (
     {
       "kind": "dividend",
       "above": "100000",
-      "message": "Dividend income above RM100,000 may be taxed at 2% (B15, P.U.(A) 148/2025). LUMA doesn't calculate this; check the BE notes or a tax adviser."
+      "message": "Dividend income above RM100,000 may be taxed at 2% (B15, P.U.(A) 148/2025). RULL doesn't calculate this; check the BE notes or a tax adviser."
     },
     {
       "kind": "business",
-      "message": "Business income here should be the statutory income (adjusted income less capital allowances), which can differ from the profit LUMA reports. LUMA doesn't make tax adjustments."
+      "message": "Business income here should be the statutory income (adjusted income less capital allowances), which can differ from the profit RULL reports. RULL doesn't make tax adjustments."
     }
   ],
   "notes": [
     "Covers resident individuals filing Form BE or B. Not calculated: the departure levy rebate for umrah or religious travel, section 110 and 132/133 tax credits, dividend tax on dividends above RM100,000, tax-exempt income, gifts with their own limits (libraries, medical equipment, artefacts, paintings), and non-resident tax.",
-    "Some reliefs have conditions LUMA can't check (e.g. G11 is for women only; G21(ii) once every three years). Confirm only the reliefs you qualify for."
+    "Some reliefs have conditions RULL can't check (e.g. G11 is for women only; G21(ii) once every three years). Confirm only the reliefs you qualify for."
   ]
 }$json$::jsonb,
   $json$[

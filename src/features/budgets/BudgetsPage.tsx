@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, PiggyBank, Plus, Trash2, AlertTriangle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Target, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -145,9 +145,9 @@ export function BudgetsPage() {
       ) : list.length === 0 ? (
         <Card>
           <EmptyState
-            icon={PiggyBank}
+            icon={Target}
             title="No budgets yet"
-            description="Set a monthly limit for total spending or for individual categories. LUMA warns you before you go over."
+            description="Set a monthly limit for total spending or for individual categories. RULL warns you before you go over."
             action={
               canEdit && (
                 <Button leftIcon={<Plus className="size-4" />} onClick={() => setEditing("new")}>

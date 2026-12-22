@@ -130,7 +130,7 @@ export function ExchangeRatesPage() {
         }
       />
       <Card className="mb-4 p-4 text-sm leading-relaxed text-muted">
-        LUMA never fetches or guesses exchange rates. Amounts stay in their own currency everywhere. A rate you enter here is used only when you
+        RULL never fetches or guesses exchange rates. Amounts stay in their own currency everywhere. A rate you enter here is used only when you
         choose <span className="font-medium text-fg">“All in {base}”</span> on the Reports page, and every report that uses one lists it.
       </Card>
 

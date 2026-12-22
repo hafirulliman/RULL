@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Core finance tests (pgTAP)
+-- RULL · Core finance tests (pgTAP)
 -- Financial correctness (balances, transfers, summaries, recurring) and
 -- security (cross-user and cross-workspace isolation, viewer role).
 -- =============================================================================

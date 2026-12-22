@@ -1,4 +1,4 @@
--- LUMA Phase 6: reminders (in-app notifications) and their preferences.
+-- RULL Phase 6: reminders (in-app notifications) and their preferences.
 --
 -- Reminders are worked out in the app from data the user can already read
 -- (recurring items due, budgets past their alert level, tax return deadlines),
@@ -25,7 +25,7 @@ select
     'filing', jsonb_build_object(
       'withoutBusiness', '2026-04-30',
       'withBusiness', '2026-06-30',
-      'note', 'LHDN also announces extra time for e-Filing each year (for business income, until 15 July in its 2026 leaflet). LUMA reminds you of the official deadline.'
+      'note', 'LHDN also announces extra time for e-Filing each year (for business income, until 15 July in its 2026 leaflet). RULL reminds you of the official deadline.'
     )
   ),
   sources || jsonb_build_array(jsonb_build_object(

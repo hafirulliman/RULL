@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>LUMA</title>
-    <meta name="description" content="LUMA — personal and business finance." />
+    <title>RULL</title>
+    <meta name="description" content="RULL — personal and business finance." />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="LUMA" />
+    <meta name="apple-mobile-web-app-title" content="RULL" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <!-- startup images: generated -->
     <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="/splash/440x956@3x-light.png" />
@@ -44,7 +44,7 @@
       // Apply the saved theme before first paint to avoid a light/dark flash.
       (function () {
         try {
-          var t = localStorage.getItem("luma.theme") || "system";
+          var t = localStorage.getItem("rull.theme") || "system";
           var dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) document.documentElement.classList.add("dark");
         } catch (e) {}
@@ -54,15 +54,15 @@
       /* Inline so the splash renders before the app's CSS bundle loads. */
       html { background: #ffffff; }
       html.dark { background: #131315; }
-      .luma-splash { position: fixed; inset: 0; display: grid; place-items: center; }
-      .luma-splash img { border-radius: 22%; box-shadow: 0 12px 32px -8px rgb(16 16 20 / 0.18); }
+      .rull-splash { position: fixed; inset: 0; display: grid; place-items: center; }
+      .rull-splash img { border-radius: 22%; box-shadow: 0 12px 32px -8px rgb(16 16 20 / 0.18); }
     </style>
   </head>
   <body>
     <!-- Splash: visible until React mounts and replaces #root's content. -->
     <div id="root">
-      <div class="luma-splash" aria-label="Loading LUMA" role="status">
-        <img src="/brand/luma-icon-192.webp" alt="" width="88" height="88" />
+      <div class="rull-splash" aria-label="Loading RULL" role="status">
+        <img src="/brand/rull-icon-192.webp" alt="" width="88" height="88" />
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

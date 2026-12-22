@@ -21,7 +21,7 @@ export function BudgetRow({ b, onClick, compact }: { b: BudgetProgress; onClick?
       className={cn("block w-full rounded-2xl text-left", onClick && "hover:bg-surface", compact ? "px-1 py-2" : "px-2 py-3")}
     >
       <div className="mb-2 flex items-center gap-3">
-        {!compact && <CategoryIcon icon={b.category_id ? b.icon : "wallet"} color={b.category_id ? b.color : "#E45D29"} className="size-9" />}
+        {!compact && <CategoryIcon icon={b.category_id ? b.icon : "wallet"} color={b.category_id ? b.color : "#FE720A"} className="size-9" />}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{b.category_name}</span>
           <span className="block text-[13px] text-muted tabular">

@@ -68,7 +68,7 @@ export interface TaxInput {
   yearOfAssessment: number;
   filed: boolean;
   hasBusinessIncome: boolean;
-  /** From the verified rule set; absent when LHDN's dates aren't in LUMA. */
+  /** From the verified rule set; absent when LHDN's dates aren't in RULL. */
   filing?: { withoutBusiness: string; withBusiness: string };
 }
 
@@ -138,7 +138,7 @@ export function buildReminders(
         title: days < 0 ? `YA ${t.yearOfAssessment} return was due ${formatDate(due)}` : `File your YA ${t.yearOfAssessment} return (${form})`,
         detail:
           days < 0
-            ? `${form} deadline has passed. If you've already filed on MyTax, mark YA ${t.yearOfAssessment} as filed in LUMA.`
+            ? `${form} deadline has passed. If you've already filed on MyTax, mark YA ${t.yearOfAssessment} as filed in RULL.`
             : `LHDN deadline ${formatDate(due)} · ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} left`}`,
         to: `/tax?ya=${t.yearOfAssessment}`,
         rank: days,

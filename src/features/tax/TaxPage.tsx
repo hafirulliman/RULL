@@ -204,10 +204,10 @@ function EstimateCard({ year, ruleSet, result, locked }: { year: TaxYear; ruleSe
         {!ruleSet || !result ? (
           <div className="rounded-xl bg-warning-soft px-4 py-3 text-sm" role="status">
             <p className="flex items-center gap-1.5 font-semibold">
-              <AlertTriangle className="size-4 text-warning" /> Rules for YA {year.year_of_assessment} aren't verified in LUMA yet
+              <AlertTriangle className="size-4 text-warning" /> Rules for YA {year.year_of_assessment} aren't verified in RULL yet
             </p>
             <p className="mt-1 text-[13px] leading-relaxed text-muted">
-              LUMA only calculates with tax rates and relief limits that have been checked against official LHDN documents. Nothing is guessed. Your income and tax paid are saved, and the estimate appears once the rules are added.
+              RULL only calculates with tax rates and relief limits that have been checked against official LHDN documents. Nothing is guessed. Your income and tax paid are saved, and the estimate appears once the rules are added.
             </p>
           </div>
         ) : (
@@ -358,7 +358,7 @@ export function TaxPage() {
         <EmptyState
           icon={Scale}
           title="Start your first Year of Assessment"
-          description="Record income, the reliefs you qualify for, and tax already paid (PCB, zakat). LUMA estimates the balance using rules checked against LHDN. Your tax records are private to you, even in shared workspaces."
+          description="Record income, the reliefs you qualify for, and tax already paid (PCB, zakat). RULL estimates the balance using rules checked against LHDN. Your tax records are private to you, even in shared workspaces."
           action={<Button leftIcon={<Plus className="size-4" />} onClick={() => setAdding(true)}>Add a year</Button>}
         />
       </Card>

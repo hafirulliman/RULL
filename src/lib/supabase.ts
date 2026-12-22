@@ -15,7 +15,7 @@ export const supabase: Supabase | null = env.ok
         autoRefreshToken: true,
         detectSessionInUrl: true,
         flowType: "pkce",
-        storageKey: "luma.auth",
+        storageKey: "rull.auth",
       },
     })
   : null;

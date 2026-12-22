@@ -126,7 +126,7 @@ export function calculateTax(rules: RuleDefinition, profile: TaxProfile, incomes
   }
   const nonResidentRate = rules.nonResident?.rate;
   const supported = resident || nonResidentRate !== undefined;
-  if (!supported) warnings.push(`LUMA doesn't hold a verified non-resident tax rate for YA ${rules.yearOfAssessment}, so no estimate is shown.`);
+  if (!supported) warnings.push(`RULL doesn't hold a verified non-resident tax rate for YA ${rules.yearOfAssessment}, so no estimate is shown.`);
 
   // Sum the user's confirmed claim lines per code.
   const byCode = new Map<string, { amount: bigint; units: number }>();

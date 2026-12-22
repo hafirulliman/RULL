@@ -1,4 +1,4 @@
--- LUMA Phase 6: faster Row Level Security, same rules.
+-- RULL Phase 6: faster Row Level Security, same rules.
 --
 -- Before: each workspace table's policy called private.is_workspace_member(workspace_id)
 -- (or can_edit_workspace) for EVERY row. Those are SECURITY DEFINER functions, which

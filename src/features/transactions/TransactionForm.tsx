@@ -250,7 +250,7 @@ export function TransactionForm({
             error={errors.received}
           />
           <p className="text-xs text-muted">
-            Different currencies: enter exactly what arrived. LUMA never converts amounts automatically.
+            Different currencies: enter exactly what arrived. RULL never converts amounts automatically.
           </p>
         </div>
       )}

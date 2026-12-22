@@ -1,7 +1,7 @@
 import { MoreHorizontal, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { LumaLockup, LumaIcon } from "@/components/brand/Logo";
+import { RullLogo, RullIcon } from "@/components/brand/Logo";
 import { Dialog } from "@/components/ui/Dialog";
 import { OfflineBanner } from "@/components/ui/Spinner";
 import { cn } from "@/lib/cn";
@@ -22,7 +22,7 @@ function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-border bg-bg pl-safe lg:flex">
       <div className="flex items-center justify-between gap-2 pb-5 pl-6 pr-3 pt-6">
-        <LumaLockup />
+        <RullLogo height={30} />
         <RemindersButton />
       </div>
       <div className="space-y-3 px-4">
@@ -77,7 +77,7 @@ function TopBar() {
       <div className="flex h-14 items-center justify-between gap-3 px-4">
         <WorkspaceSwitcherSheet />
         <div className="flex items-center gap-1">
-          <LumaIcon size={30} className="mr-1 hidden min-[400px]:block" />
+          <RullIcon size={30} className="mr-1 hidden min-[400px]:block" />
           <RemindersButton />
           <UserMenu compact />
         </div>
@@ -114,7 +114,7 @@ function BottomNav() {
                       type="button"
                       onClick={() => sheet.openNew()}
                       aria-label="Add transaction"
-                      className="grid size-12 -translate-y-1 place-items-center rounded-2xl bg-brand text-brand-fg shadow-[0_6px_16px_-4px] shadow-brand/50 transition-transform active:scale-95"
+                      className="grid size-12 -translate-y-1 place-items-center rounded-2xl bg-brand-solid text-brand-fg shadow-[0_6px_16px_-4px] shadow-brand/50 transition-transform active:scale-95"
                     >
                       <Plus className="size-6" strokeWidth={2.4} />
                     </button>

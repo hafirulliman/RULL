@@ -17,7 +17,7 @@ export function FullScreenLoader({ label = "Loading" }: { label?: string }) {
     <div className="grid min-h-dvh place-items-center bg-bg px-6" role="status" aria-label={online ? label : undefined}>
       <div className="flex flex-col items-center text-center">
         <img
-          src="/brand/luma-icon-192.webp"
+          src="/brand/rull-icon-192.webp"
           alt=""
           width={72}
           height={72}
@@ -29,7 +29,7 @@ export function FullScreenLoader({ label = "Loading" }: { label?: string }) {
               <WifiOff className="size-[18px] text-muted" aria-hidden />
               You're offline
             </p>
-            <p className="mt-1 text-sm text-muted">LUMA needs a connection to load your data. It will continue by itself when you're back online.</p>
+            <p className="mt-1 text-sm text-muted">RULL needs a connection to load your data. It will continue by itself when you're back online.</p>
           </div>
         )}
       </div>

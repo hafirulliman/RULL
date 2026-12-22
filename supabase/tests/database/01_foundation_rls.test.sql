@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Foundation security tests (pgTAP)
+-- RULL · Foundation security tests (pgTAP)
 -- Run with:  npx supabase test db
 --
 -- Simulates two real users (A = owner with business, B = second user) and

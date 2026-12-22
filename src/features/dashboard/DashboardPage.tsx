@@ -135,7 +135,7 @@ export function DashboardPage() {
             description={
               isBusiness
                 ? "Add your business bank account, cash float or e-wallet with its current balance. Then record sales and expenses against it."
-                : "Add your bank account, cash or e-wallet with its current balance. Every total in LUMA is worked out from your accounts and the transactions you record."
+                : "Add your bank account, cash or e-wallet with its current balance. Every total in RULL is worked out from your accounts and the transactions you record."
             }
             action={
               canEdit && (

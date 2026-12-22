@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA Phase 5: Malaysian individual income tax records and estimates
+-- RULL Phase 5: Malaysian individual income tax records and estimates
 --
 -- * Tax data belongs to a PERSON, not a workspace: every row carries user_id
 --   and only that user can see or change it (no sharing, not even with other
@@ -72,7 +72,7 @@ create table public.tax_income_items (
   kind                text not null check (kind in ('employment', 'business', 'rental', 'interest', 'dividend', 'pension', 'other')),
   description         text not null check (char_length(btrim(description)) between 1 and 120),
   amount              numeric(19, 4) not null check (amount >= 0 and amount < 1e15),
-  -- When the figure was taken from a LUMA business workspace (for reference only)
+  -- When the figure was taken from a RULL business workspace (for reference only)
   source_workspace_id uuid references public.workspaces (id) on delete set null,
   source_from         date,
   source_to           date,

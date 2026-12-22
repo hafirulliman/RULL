@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA Phase 4: reports, exports and user-entered exchange rates
+-- RULL Phase 4: reports, exports and user-entered exchange rates
 --
 -- * Report datasets are computed in SQL from real rows (security invoker, so
 --   RLS applies exactly as for the tables they read).

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const emailSchema = z.string().trim().min(1, "Enter your email address.").email("Enter a valid email address.");
 
-/** Mirrors the Supabase Auth password policy configured for LUMA. */
+/** Mirrors the Supabase Auth password policy configured for RULL. */
 export const newPasswordSchema = z
   .string()
   .min(10, "Use at least 10 characters.")

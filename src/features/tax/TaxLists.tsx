@@ -110,7 +110,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
   const [source, setSource] = useState<{ ws: string; from: string; to: string } | null>(
     existing?.source_workspace_id ? { ws: existing.source_workspace_id, from: existing.source_from ?? "", to: existing.source_to ?? "" } : null,
   );
-  const [fromLuma, setFromLuma] = useState<string | null>(null);
+  const [fromRull, setFromRull] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ya = year.year_of_assessment;
 
@@ -126,7 +126,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
       setAmount(negative ? "0" : amountToInput(net, MYR));
       setDescription((d) => d || m.workspace.name);
       setSource({ ws: wsId, from: `${ya}-01-01`, to: `${ya}-12-31` });
-      setFromLuma(
+      setFromRull(
         `${m.workspace.name}: net profit for 1 Jan – 31 Dec ${ya} was ${money(net)}${negative ? " (a loss, so 0 is entered)" : ""}. ` +
           "This is your bookkeeping profit, not yet your adjusted income. Change the figure if your accountant's computation differs." +
           (others.length ? ` Amounts in ${others.join(", ")} were not included.` : ""),
@@ -173,7 +173,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
       </Select>
       {incomeKindHelp[kind] && <p className="-mt-2 text-[13px] text-muted">{incomeKindHelp[kind]}</p>}
       {kind === "business" && businesses.length > 0 && (
-        <Select label="Start from a LUMA business (optional)" value="" onChange={(e) => e.target.value && startFromBusiness(e.target.value)}>
+        <Select label="Start from a RULL business (optional)" value="" onChange={(e) => e.target.value && startFromBusiness(e.target.value)}>
           <option value="">Choose…</option>
           {businesses.map((b) => (
             <option key={b.workspace.id} value={b.workspace.id}>
@@ -182,7 +182,7 @@ function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxI
           ))}
         </Select>
       )}
-      {fromLuma && <p className="rounded-xl bg-surface px-3 py-2 text-[13px] leading-relaxed text-muted" role="status">{fromLuma}</p>}
+      {fromRull && <p className="rounded-xl bg-surface px-3 py-2 text-[13px] leading-relaxed text-muted" role="status">{fromRull}</p>}
       <Field label="Description" value={description} maxLength={120} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Employer name" />
       <AmountInput label={`Amount for ${ya - 0}`} value={amount} onChange={(v) => { setAmount(v); setError(null); }} currency={MYR} error={error} size="md" />
       <Textarea label="Notes (optional)" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} rows={2} />
@@ -213,7 +213,7 @@ export function IncomeSection({ year, incomes, locked }: { year: TaxYear; income
               <Row
                 key={i.id}
                 title={i.description}
-                sub={`${incomeKindLabel[i.kind]}${i.source_workspace_id ? " · from LUMA business" : ""}`}
+                sub={`${incomeKindLabel[i.kind]}${i.source_workspace_id ? " · from RULL business" : ""}`}
                 amount={money(i.amount)}
                 actions={<RowActions label={i.description} disabled={locked} onEdit={() => setEditing(i)} onDelete={() => del.ask({ id: i.id, label: `${i.description} · ${money(i.amount)}` })} />}
               />
@@ -367,7 +367,7 @@ export function ReliefSection({ year, rules, profile, claims, locked }: { year: 
       <Card>
         <CardHeader title="Reliefs and deductions" />
         <p className="px-5 pb-5 pt-2 text-sm text-muted">
-          The relief checklist appears once LUMA has the LHDN rules for YA {year.year_of_assessment}, checked against official sources. You can already add income and tax paid.
+          The relief checklist appears once RULL has the LHDN rules for YA {year.year_of_assessment}, checked against official sources. You can already add income and tax paid.
         </p>
       </Card>
     );
@@ -408,7 +408,7 @@ export function ReliefSection({ year, rules, profile, claims, locked }: { year: 
                             <span className="shrink-0 text-[15px] font-medium tabular">{r.kind === "per_unit" ? `${unitCount} ${r.unitLabel ?? ""}` : money(total)}</span>
                           )}
                           {!locked && reliefApplies(r, profile) && (
-                            <Button size="sm" variant="ghost" aria-label={`Add claim: ${r.label}`} onClick={() => setEditing({ relief: r })}>
+                            <Button size="sm" variant="ghost" className="-my-1 size-11 shrink-0 px-0" aria-label={`Add claim: ${r.label}`} onClick={() => setEditing({ relief: r })}>
                               <Plus className="size-4" />
                             </Button>
                           )}

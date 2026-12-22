@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Receipts & documents tests (pgTAP)
+-- RULL · Receipts & documents tests (pgTAP)
 -- Bucket config, file-row integrity against Storage, links to transactions,
 -- storage policies, and isolation between users and roles.
 -- =============================================================================

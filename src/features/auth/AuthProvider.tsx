@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signOut();
         queryClient.clear();
         try {
-          localStorage.removeItem("luma.lastWorkspace");
+          localStorage.removeItem("rull.lastWorkspace");
         } catch {
           /* storage unavailable */
         }

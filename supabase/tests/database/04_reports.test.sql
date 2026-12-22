@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUMA · Reports & exchange rates tests (pgTAP)
+-- RULL · Reports & exchange rates tests (pgTAP)
 -- Report figures must agree with the ledger: transfers never in profit,
 -- treatments separated, cash flow reconciles to account balances.
 -- =============================================================================

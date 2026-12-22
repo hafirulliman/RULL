@@ -10,6 +10,7 @@ import { TransactionSheetProvider, useTransactionSheet } from "@/features/transa
 import { useWs } from "@/lib/wsQuery";
 import { WorkspaceSwitcherMenu, WorkspaceSwitcherSheet } from "@/features/workspaces/WorkspaceSwitcher";
 import { RemindersButton } from "@/features/notifications/RemindersButton";
+import { TrainingBanner } from "@/features/training/TrainingBanner";
 import { UserMenu } from "./UserMenu";
 import { navItems } from "./nav";
 
@@ -173,6 +174,7 @@ export function AppShell() {
       <main className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-72">
         <div className="pl-safe pr-safe">
           <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-5 sm:px-6 lg:px-10 lg:pt-10">
+            <TrainingBanner />
             <Outlet />
           </div>
         </div>

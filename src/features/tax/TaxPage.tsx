@@ -19,6 +19,7 @@ import { formatMoney, toUnits } from "@/lib/money";
 import { pickRuleSet, useCreateTaxYear, useDeleteTaxYear, useRuleSets, useTaxYearDetail, useTaxYears, useUpdateTaxYear, type RuleSet, type TaxYear } from "./api";
 import { calculateTax, type TaxProfile, type TaxResult } from "./engine";
 import { IncomeSection, PaymentSection, ReliefSection } from "./TaxLists";
+import { useWorkspace } from "@/features/workspaces/WorkspaceProvider";
 
 const money = (v: string | number) => formatMoney(v);
 
@@ -298,7 +299,31 @@ function NewYearDialog({ open, onClose, existing, onCreated }: { open: boolean; 
   );
 }
 
+/** Tax records are the user's own (not a workspace's), so training mode never shows them. */
 export function TaxPage() {
+  const { memberships, active, setActiveWorkspace } = useWorkspace();
+  if (!active.workspace.is_training) return <TaxPageContent />;
+  const home = memberships.find((m) => !m.workspace.is_training && m.workspace.kind === "personal");
+  return (
+    <>
+      <PageHeader title="Tax" />
+      <EmptyState
+        icon={Lock}
+        title="Tax isn't part of training mode"
+        description="Tax records belong to you, not to a workspace, so they stay hidden while you're using sample data."
+        action={
+          home && (
+            <Button variant="secondary" onClick={() => setActiveWorkspace(home.workspace.id)}>
+              Exit training
+            </Button>
+          )
+        }
+      />
+    </>
+  );
+}
+
+function TaxPageContent() {
   const years = useTaxYears();
   const ruleSets = useRuleSets();
   const del = useDeleteTaxYear();

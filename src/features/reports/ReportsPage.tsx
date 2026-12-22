@@ -43,6 +43,8 @@ const KINDS: ReportKind[] = ["profit_loss", "cash_flow", "monthly", "transaction
 export function ReportsPage() {
   const { wsId, workspace } = useWs();
   const business = workspace.kind === "business";
+  // Exports from training are stamped so they can't pass for real records.
+  const wsLabel = workspace.is_training ? `${workspace.name} (SAMPLE DATA)` : workspace.name;
   const [params, setParams] = useSearchParams();
   const kind = (KINDS.includes(params.get("report") as ReportKind) ? params.get("report") : "profit_loss") as ReportKind;
   const preset = (params.get("period") ?? "this_year") as PeriodPreset;
@@ -78,7 +80,7 @@ export function ReportsPage() {
 
   const active = { profit_loss: lines, cash_flow: activity, monthly, transactions: ledger }[kind];
   const doc: ReportDoc | null = useMemo(() => {
-    const common = { workspace: workspace.name, from: period.from, to: period.to };
+    const common = { workspace: wsLabel, from: period.from, to: period.to };
     switch (kind) {
       case "profit_loss":
         if (!lines.data || (compare && !prevLines.data)) return null;
@@ -90,7 +92,7 @@ export function ReportsPage() {
       case "transactions":
         return ledger.data ? buildLedger({ ...common, ledger: ledger.data.rows, total: ledger.data.total, ...names }) : null;
     }
-  }, [kind, lines.data, prevLines.data, activity.data, monthly.data, ledger.data, compare, names, workspace.name, period.from, period.to, business]);
+  }, [kind, lines.data, prevLines.data, activity.data, monthly.data, ledger.data, compare, names, wsLabel, period.from, period.to, business]);
 
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
@@ -102,7 +104,7 @@ export function ReportsPage() {
       let full = doc;
       if (kind === "transactions") {
         const all = await fetchLedger(wsId, period.from, period.to);
-        full = buildLedger({ workspace: workspace.name, from: period.from, to: period.to, ledger: all.rows, total: all.total, ...names });
+        full = buildLedger({ workspace: wsLabel, from: period.from, to: period.to, ledger: all.rows, total: all.total, ...names });
       }
       const { buildExport, deliverFile } = await import("./export");
       const file = await buildExport(full, format);

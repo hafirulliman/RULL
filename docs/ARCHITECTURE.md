@@ -490,6 +490,36 @@ rates you typed in, and a combined report view). All of that is gone:
   data was affected. The tax rule file keeps `"currency": "MYR"`, which just
   states that LHDN figures are in ringgit.
 
+### Training mode (`…20261222000100_training.sql`)
+
+For showing a new user how RULL works without exposing real money. Settings →
+**Training mode** → *Start with personal sample* or *Start with business
+sample*.
+
+* **What it is:** a separate workspace flagged `is_training`, filled with
+  fake RM data covering the last 3 months (accounts, income, expenses,
+  transfers, a credit-card payment, owner drawings for business, tags,
+  budgets and recurring bills, one due today so a reminder shows). Dates are
+  relative to the day it is started, and none are in the future.
+* **Kept apart from real data:** its own accounts, categories and totals,
+  like any workspace. Only its owner can see it (normal workspace RLS), and a
+  trigger stops anyone else ever being added. While it is open, the bell
+  shows only its reminders and the Tax page is hidden (tax records belong to
+  the user, not a workspace). Outside it, reminders and the tax "import from
+  business" list ignore it. Reports and exports from it say
+  "(SAMPLE DATA)" next to the workspace name. A banner on every page says
+  it's sample data, with an Exit button.
+* **One at a time**, and it doesn't count toward the 10-business limit.
+  `is_training` can't be changed by the client (no grant, plus a trigger).
+* **Reset** deletes it and creates a fresh copy; **End training** deletes it
+  and everything in it (receipt files uploaded during training are removed
+  first, as SQL can't delete Storage objects; `end_training` refuses while
+  any receipt is still attached). Real workspaces are never touched: tested
+  by counting real transactions before and after.
+* **Deploying:** run the new migration file in the Supabase SQL Editor after
+  the other eight. It only adds a column, indexes, triggers and functions;
+  existing data is unchanged.
+
 ---
 
 ## 5. UI/UX plan
@@ -645,6 +675,14 @@ scroll area, now allowed in the config).
 
 The Phase 2 and Phase 4 tables above describe what was tested at the time,
 including the multi-currency tests that have since been replaced.
+
+## 7h. How training mode was verified
+
+| Check | How | Result |
+| --- | --- | --- |
+| Database rules | pgTAP `08_training`: start creates sample data next to the real personal workspace, nothing dated in the future, real workspace untouched, one at a time, flag can't be changed, can't be shared, another user sees nothing, end deletes only the training workspace, can start again | 221/221 pass (all files) |
+| Browser, iPhone | New suite: start from Settings, banner, switcher label, sample balance differs from real, only sample reminders, tax hidden, report stamped "(SAMPLE DATA)", other user sees nothing, Exit, real reminders exclude training, reset, end (real transaction count unchanged), business sample | 21/21 pass, dev and production build |
+| Everything else | Unit, isolation, every earlier browser suite, iPhone sweep | All pass |
 
 ---
 

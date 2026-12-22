@@ -1,17 +1,17 @@
-import { Briefcase, Check, ChevronsUpDown, User } from "lucide-react";
+import { Briefcase, Check, ChevronsUpDown, GraduationCap, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { cn } from "@/lib/cn";
-import { kindLabel, type Membership, type WorkspaceKind } from "./api";
+import { workspaceSubtitle, type Membership, type WorkspaceKind } from "./api";
 import { useWorkspace } from "./WorkspaceProvider";
 
-export function WorkspaceIcon({ kind, className }: { kind: WorkspaceKind; className?: string }) {
-  const Icon = kind === "business" ? Briefcase : User;
+export function WorkspaceIcon({ kind, training, className }: { kind: WorkspaceKind; training?: boolean; className?: string }) {
+  const Icon = training ? GraduationCap : kind === "business" ? Briefcase : User;
   return (
     <span
       className={cn(
         "grid shrink-0 place-items-center rounded-xl",
-        kind === "business" ? "bg-fg text-bg" : "bg-brand-soft text-brand",
+        training ? "bg-warning-soft text-warning" : kind === "business" ? "bg-fg text-bg" : "bg-brand-soft text-brand",
         className ?? "size-9",
       )}
     >
@@ -41,10 +41,10 @@ function WorkspaceOptions({ onPicked }: { onPicked: () => void }) {
                 selected ? "bg-brand-soft/60" : "hover:bg-surface",
               )}
             >
-              <WorkspaceIcon kind={m.workspace.kind} />
+              <WorkspaceIcon kind={m.workspace.kind} training={m.workspace.is_training} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{m.workspace.name}</span>
-                <span className="block text-xs text-muted">{kindLabel[m.workspace.kind]}</span>
+                <span className="block text-xs text-muted">{workspaceSubtitle(m.workspace)}</span>
               </span>
               {selected && <Check className="size-[18px] text-brand" />}
             </button>
@@ -88,10 +88,10 @@ export function WorkspaceSwitcherMenu() {
           canSwitch ? "hover:bg-surface" : "cursor-default",
         )}
       >
-        <WorkspaceIcon kind={active.workspace.kind} />
+        <WorkspaceIcon kind={active.workspace.kind} training={active.workspace.is_training} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{active.workspace.name}</span>
-          <span className="block text-xs text-muted">{kindLabel[active.workspace.kind]}</span>
+          <span className="block text-xs text-muted">{workspaceSubtitle(active.workspace)}</span>
         </span>
         {canSwitch && <ChevronsUpDown className="size-4 text-subtle" />}
       </button>
@@ -117,13 +117,13 @@ export function WorkspaceSwitcherSheet() {
         className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-2 text-left"
         aria-label={canSwitch ? `Workspace: ${active.workspace.name}. Switch workspace` : undefined}
       >
-        <WorkspaceIcon kind={active.workspace.kind} className="size-8" />
+        <WorkspaceIcon kind={active.workspace.kind} training={active.workspace.is_training} className="size-8" />
         <span className="min-w-0">
           <span className="flex items-center gap-1 text-[15px] font-semibold leading-tight">
             <span className="truncate">{active.workspace.name}</span>
             {canSwitch && <ChevronsUpDown className="size-3.5 shrink-0 text-subtle" />}
           </span>
-          <span className="block text-xs leading-tight text-muted">{kindLabel[active.workspace.kind]}</span>
+          <span className="block text-xs leading-tight text-muted">{workspaceSubtitle(active.workspace)}</span>
         </span>
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Switch workspace">

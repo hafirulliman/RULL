@@ -1076,6 +1076,7 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          is_training: boolean;
           kind: Database["public"]["Enums"]["workspace_kind"];
           name: string;
           owner_id: string;
@@ -1085,6 +1086,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
+          is_training?: boolean;
           kind: Database["public"]["Enums"]["workspace_kind"];
           name: string;
           owner_id: string;
@@ -1093,6 +1095,7 @@ export type Database = {
         Update: {
           created_at?: string;
           id?: string;
+          is_training?: boolean;
           kind?: Database["public"]["Enums"]["workspace_kind"];
           name?: string;
           owner_id?: string;
@@ -1200,6 +1203,7 @@ export type Database = {
         Returns: {
           created_at: string;
           id: string;
+          is_training: boolean;
           kind: Database["public"]["Enums"]["workspace_kind"];
           name: string;
           owner_id: string;
@@ -1212,6 +1216,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      end_training: { Args: Record<PropertyKey, never>; Returns: undefined };
       log_export: {
         Args: {
           _format: string;
@@ -1285,6 +1290,24 @@ export type Database = {
         Returns: undefined;
       };
       skip_recurring: { Args: { _recurring_id: string }; Returns: string };
+      start_training: {
+        Args: { _kind?: Database["public"]["Enums"]["workspace_kind"] };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_training: boolean;
+          kind: Database["public"]["Enums"]["workspace_kind"];
+          name: string;
+          owner_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "workspaces";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
     };
     Enums: {
       account_type:

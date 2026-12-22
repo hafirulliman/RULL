@@ -12,6 +12,7 @@ import { toISODate, startOfMonth } from "@/lib/dates";
 import { useUser } from "@/features/auth/AuthProvider";
 import { usePreferences, useUpdatePreferences } from "@/features/account/api";
 import { useWorkspace } from "@/features/workspaces/WorkspaceProvider";
+import { realMemberships } from "@/features/workspaces/api";
 import { pickRuleSet, useRuleSets, useTaxYears } from "@/features/tax/api";
 import { buildReminders, dismiss, readPrefs, type BudgetInput, type NotificationPrefs, type RecurringInput, type Reminder, type TaxInput } from "./model";
 
@@ -47,7 +48,14 @@ function combineLists<T>(results: { data?: T[]; isLoading: boolean }[]) {
 
 export function useReminders(): { reminders: Reminder[]; loading: boolean } {
   const user = useUser();
-  const { memberships } = useWorkspace();
+  const { memberships: all, active } = useWorkspace();
+  // In training mode only the sample workspace's reminders show (nothing
+  // real appears during a demo); otherwise the training workspace is left out.
+  const training = active.workspace.is_training;
+  const memberships = useMemo(
+    () => (training ? all.filter((m) => m.workspace.id === active.workspace.id) : realMemberships(all)),
+    [all, active.workspace.id, training],
+  );
   const prefs = useNotificationPrefs();
   const month = toISODate(startOfMonth(new Date()));
 
@@ -123,11 +131,11 @@ export function useReminders(): { reminders: Reminder[]; loading: boolean } {
       {
         recurring: recurring.data,
         budgets: budgets.data,
-        tax: prefs.tax && (draftIds.length === 0 || businessYears.data) ? tax : [],
+        tax: prefs.tax && !training && (draftIds.length === 0 || businessYears.data) ? tax : [],
         month,
       },
       prefs,
     );
     return { reminders, loading: recurring.loading || budgets.loading || years.isLoading };
-  }, [recurring, budgets, years.data, years.isLoading, ruleSets.data, businessYears.data, prefs, month, draftIds.length]);
+  }, [recurring, budgets, years.data, years.isLoading, ruleSets.data, businessYears.data, prefs, month, draftIds.length, training]);
 }

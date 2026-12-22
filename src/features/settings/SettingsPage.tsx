@@ -22,7 +22,7 @@ import { useAuth, useUser } from "@/features/auth/AuthProvider";
 import { PasswordField } from "@/features/auth/PasswordField";
 import { newPasswordSchema } from "@/features/auth/validation";
 import {
-  kindLabel,
+  workspaceSubtitle,
   roleLabel,
   useCreateBusinessWorkspace,
   useRenameWorkspace,
@@ -30,6 +30,7 @@ import {
 } from "@/features/workspaces/api";
 import { useNotificationPrefs, useSaveNotificationPrefs } from "@/features/notifications/api";
 import type { NotificationPrefs } from "@/features/notifications/model";
+import { TrainingSection } from "@/features/training/TrainingSection";
 import { WorkspaceIcon } from "@/features/workspaces/WorkspaceSwitcher";
 import { useWorkspace } from "@/features/workspaces/WorkspaceProvider";
 
@@ -171,7 +172,7 @@ function WorkspacesSection() {
   const { memberships, active, setActiveWorkspace } = useWorkspace();
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<Membership | null>(null);
-  const hasBusiness = memberships.some((m) => m.workspace.kind === "business");
+  const hasBusiness = memberships.some((m) => m.workspace.kind === "business" && !m.workspace.is_training);
 
   return (
     <Section
@@ -189,11 +190,11 @@ function WorkspacesSection() {
           const canRename = m.role === "owner" || m.role === "admin";
           return (
             <li key={m.workspace.id} className="flex items-center gap-3 px-2 py-3">
-              <WorkspaceIcon kind={m.workspace.kind} />
+              <WorkspaceIcon kind={m.workspace.kind} training={m.workspace.is_training} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-medium">{m.workspace.name}</p>
                 <p className="text-xs text-muted">
-                  {kindLabel[m.workspace.kind]} · {roleLabel[m.role]}
+                  {workspaceSubtitle(m.workspace)} · {roleLabel[m.role]}
                 </p>
               </div>
               {isActive ? (
@@ -352,6 +353,7 @@ export function SettingsPage() {
           <WorkspacesSection />
           <FinanceSection />
           <NotificationsSection />
+          <TrainingSection />
           <Button variant="secondary" fullWidth size="lg" leftIcon={<LogOut className="size-[18px]" />} className="text-negative" onClick={() => setConfirmSignOut(true)}>
             Sign out
           </Button>

@@ -101,7 +101,7 @@ function useDelete(table: "tax_income_items" | "tax_relief_claims" | "tax_paymen
 function IncomeForm({ year, existing, onDone }: { year: TaxYear; existing?: TaxIncome; onDone: () => void }) {
   const { save } = useTaxRow("tax_income_items");
   const memberships = useMemberships();
-  const businesses = (memberships.data ?? []).filter((m) => m.workspace.kind === "business");
+  const businesses = (memberships.data ?? []).filter((m) => m.workspace.kind === "business" && !m.workspace.is_training);
   const [kind, setKind] = useState<TaxIncome["kind"]>(existing?.kind ?? "employment");
   const [description, setDescription] = useState(existing?.description ?? "");
   const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : "");
@@ -238,7 +238,9 @@ function limitText(r: Relief): string {
 function ClaimForm({ year, relief, existing, onDone }: { year: TaxYear; relief: Relief; existing?: TaxClaim; onDone: () => void }) {
   const { save } = useTaxRow("tax_relief_claims");
   const link = useLinkClaimDocument();
-  const memberships = useMemberships();
+  const membershipsQuery = useMemberships();
+  // Evidence comes from real workspaces only, never training samples.
+  const memberships = { data: membershipsQuery.data?.filter((m) => !m.workspace.is_training) };
   const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : "");
   const [units, setUnits] = useState(String(existing?.units ?? 1));
   const [description, setDescription] = useState(existing?.description ?? "");

@@ -1,0 +1,126 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Still mockups of three storyboard concepts. Phone and cards show real recorded app
+     frames (local demo data); the phone here is a flat CSS stand-in for the 3D phone. -->
+<style>
+  :root { --o: #fe720a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #08080a; font-family: "Inter Display", Inter, sans-serif; color: #f4f4f6; }
+  .bg { position: absolute; inset: 0; background: radial-gradient(60% 40% at 50% 62%, rgba(254,114,10,.16), rgba(0,0,0,0) 70%), #08080a; }
+  .bg.cool { background: radial-gradient(70% 45% at 50% 55%, rgba(255,255,255,.05), rgba(0,0,0,0) 70%), #0b0b0d; }
+  .abs { position: absolute; }
+  .center { left: 0; right: 0; text-align: center; }
+  .kicker { font-weight: 600; font-size: 26px; letter-spacing: .32em; color: #9a9aa2; text-transform: uppercase; }
+  .h { font-weight: 800; font-size: 76px; line-height: 1.02; letter-spacing: -.01em; }
+  .sub { font-weight: 500; font-size: 34px; color: #9a9aa2; }
+  .o { color: var(--o); }
+  .phone { position: absolute; width: 520px; height: 1076px; border-radius: 84px; padding: 16px;
+           background: linear-gradient(145deg, #5b5b60, #2a2a2e 35%, #1a1a1d 60%, #45454a);
+           box-shadow: 0 60px 120px rgba(0,0,0,.6), 0 0 0 2px #0c0c0e inset; }
+  .phone .scr { width: 100%; height: 100%; border-radius: 70px; overflow: hidden; position: relative; background: #131315; }
+  .phone .scr img { width: 100%; height: 100%; display: block; }
+  .phone .isl { position: absolute; top: 30px; left: 50%; width: 150px; height: 44px; margin-left: -75px; background: #000; border-radius: 22px; }
+  .phone .time { position: absolute; top: 34px; left: 62px; font-weight: 600; font-size: 24px; }
+  .card { position: absolute; background-repeat: no-repeat; border-radius: 26px; overflow: hidden;
+          box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 0 0 1.5px rgba(255,255,255,.08); }
+  .card.glow { box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 2px rgba(254,114,10,.75), 0 0 60px rgba(254,114,10,.35); }
+  .label { position: absolute; font-weight: 600; font-size: 24px; color: #8a8a92; letter-spacing: .2em; }
+  .bar { position: absolute; height: 4px; background: #26262b; border-radius: 2px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--o); border-radius: 2px; }
+  .dot { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--o); box-shadow: 0 0 40px rgba(254,114,10,.8); }
+  .tag { position: absolute; top: 40px; left: 40px; font: 600 22px Inter; color: #fe720a; letter-spacing: .1em; background: rgba(0,0,0,.6); padding: 10px 16px; border-radius: 10px; }
+  .big { font-weight: 800; font-size: 210px; line-height: .9; letter-spacing: -.03em; }
+  .chip { display: inline-block; padding: 14px 26px; border-radius: 999px; border: 2px solid rgba(254,114,10,.5); background: rgba(254,114,10,.1); font-weight: 700; font-size: 30px; }
+  .grid { display: grid; grid-template-columns: repeat(7, 96px); gap: 18px; }
+  .grid span { height: 96px; border-radius: 18px; display: grid; place-items: center; font-weight: 600; font-size: 30px; color: #5d5d64; border: 1.5px solid #1f1f23; }
+</style></head>
+<body><div class="bg" id="bg"></div><div id="root"></div>
+<script>
+const F = (k) => `frames/${k}.jpg`;
+const R = { // crops in the 393 × 852 app view
+  balance: ["dashboard", 16, 268, 361, 130], income: ["dashboard", 16, 411, 175, 88], expenses: ["dashboard", 203, 411, 174, 88],
+  maybank: ["accounts", 16, 354, 361, 80],
+  btotal: ["budgets", 16, 365, 361, 126], food: ["budgets", 16, 507, 361, 88], transport: ["budgets", 16, 595, 361, 85],
+  netflix: ["recurring", 16, 312, 361, 70], tnb: ["recurring", 16, 382, 361, 66],
+  rthumb: ["library_open", 20, 167, 112, 148], petrol: ["library_open", 20, 415, 358, 58],
+  taxcard: ["tax", 37, 373, 319, 113],
+};
+function card(name, x, y, s, cls = "", extra = "") {
+  const [k, cx, cy, w, h] = R[name];
+  return `<div class="card ${cls}" style="left:${x}px;top:${y}px;width:${w * s}px;height:${h * s}px;background-image:url(${F(k)});background-size:${393 * s}px ${852 * s}px;background-position:${-cx * s}px ${-cy * s}px;${extra}"></div>`;
+}
+function phone(k, x, y, s = 1, extra = "", overlay = "") {
+  return `<div class="phone" style="left:${x}px;top:${y}px;transform:scale(${s});transform-origin:0 0;${extra}"><div class="scr"><img src="${F(k)}">${overlay}<div class="isl"></div><div class="time">9:41</div></div></div>`;
+}
+const T = (html, top, cls = "h", extra = "") => `<div class="abs center ${cls}" style="top:${top}px;${extra}">${html}</div>`;
+const L = (html, x, y, cls, extra = "") => `<div class="abs ${cls}" style="left:${x}px;top:${y}px;${extra}">${html}</div>`;
+// phone screen px per app px: 488 / 393
+const P = 488 / 393;
+const rowHi = (y, h) => `<div style="position:absolute;left:${12 * P}px;right:${12 * P}px;top:${y * P}px;height:${h * P}px;border-radius:22px;box-shadow:0 0 0 2000px rgba(0,0,0,.55),0 0 0 2.5px #fe720a,0 0 40px rgba(254,114,10,.5)"></div>`;
+
+// ---------------------------------------------------------- concept 1: a month with RULL
+function month(day, title, sub) {
+  const pct = (day / 31) * 100;
+  return L("DECEMBER 2026", 90, 150, "label") + L(`DAY ${String(day).padStart(2, "0")} / 31`, 760, 150, "label", "color:#fe720a") +
+    `<div class="bar" style="left:90px;right:90px;top:200px"><i style="width:${pct}%"></i></div>` +
+    `<div class="dot" style="left:${90 + 900 * pct / 100 - 11}px;top:191px"></div>` +
+    L(title, 90, 270, "h", "font-size:84px") + L(sub, 90, 370, "sub");
+}
+const C1 = [
+  ["Opening · 00:02", () => {
+    const days = Array.from({ length: 35 }, (_, i) => i < 1 ? "" : i <= 31 ? i : "");
+    return T("Every month,", 330, "h", "font-size:80px") + T('<span style="color:#77777f">the same questions.</span>', 420, "h", "font-size:80px") +
+      `<div class="grid abs" style="left:${(1080 - 7 * 96 - 6 * 18) / 2}px;top:700px">${days.map((d) => `<span style="${d === 31 ? "border-color:#fe720a;color:#fe720a" : d === 1 ? "color:#f4f4f6" : ""}">${d}</span>`).join("")}</div>`;
+  }],
+  ["Day 1 · Salary in · 00:17", () => month(1, "Day 1.", "Salary in. Everything at a glance.") + phone("dashboard", 250, 600, 1.12) +
+    L('<span class="chip">+ RM 5,500.00 · Salary</span>', 90, 450, "", "")],
+  ["Day 14 · Budget · 00:23", () => month(14, "Day 14.", "Still on budget.") + phone("budgets", 250, 600, 1.12)],
+  ["Day 27 · Bills · 00:29", () => month(27, "Day 27.", "Bills, remembered.") + phone("recurring", 250, 600, 1.12, "", rowHi(312, 136))],
+  ["Receipts · 00:35", () => month(28, "Every receipt,", "kept and linked to its payment.") + phone("library_open", 250, 600, 1.12)],
+  ["Tax season · 00:41", () => month(31, "Tax season.", "Ready, with an estimate.") + phone("tax", 250, 600, 1.12)],
+];
+
+// ---------------------------------------------------------- concept 2: deconstructed
+const C2 = [
+  ["Opening · 00:02", () => `<div class="dot" style="left:529px;top:900px;transform:scale(1.6)"></div><div class="bar" style="left:240px;right:240px;top:958px;background:linear-gradient(90deg,transparent,#fe720a,transparent)"></div>` +
+    T("Money, made clear.", 1030, "h", "font-size:72px")],
+  ["The phone opens into layers · 00:17", () => `<div style="position:absolute;left:0;top:0;width:1080px;height:1920px;perspective:2400px">
+      <div style="position:absolute;left:280px;top:520px;width:520px;height:1076px;transform-style:preserve-3d;transform:rotateX(52deg) rotateZ(-32deg)">
+        ${phone("dashboard", 0, 0, 1, "opacity:.9", `<div style="position:absolute;left:${12 * P}px;top:${262 * P}px;width:${369 * P}px;height:${244 * P}px;background:#131315;border-radius:24px;box-shadow:inset 0 0 0 1.5px #232328"></div>`)}
+        ${card("balance", 34, 268 * P + 16, P, "glow", "transform:translateZ(150px)")}
+        ${card("income", 34, 411 * P + 16, P, "", "transform:translateZ(95px)")}
+        ${card("expenses", 34 + 187 * P, 411 * P + 16, P, "", "transform:translateZ(95px)")}
+      </div></div>`],
+  ["Total balance · 00:21", () => T("ACCOUNTS", 230, "kicker") + T("Everything.<br>One view.", 290) +
+    card("maybank", 140, 1120, 2.2, "", "opacity:.35;transform:scale(.92)") + card("balance", 143, 760, 2.2, "glow")],
+  ["Budgets · 00:27", () => T("BUDGETS", 230, "kicker") + T("Spend with<br>intention.", 290) +
+    card("btotal", 143, 640, 2.2) + card("food", 143, 960, 2.2, "glow") + card("transport", 143, 1180, 2.2, "", "opacity:.5")],
+  ["Bills · 00:33", () => T("BILLS & REMINDERS", 230, "kicker") + T("Never miss<br>a bill.", 290) +
+    card("netflix", 143, 820, 2.2, "glow") + card("tnb", 180, 1000, 2.0, "", "opacity:.8")],
+  ["Receipts · 00:38", () => T("RECEIPTS", 230, "kicker") + T("Receipts,<br>linked.", 290) +
+    card("rthumb", 394, 640, 2.6, "glow") + `<div style="position:absolute;left:538px;top:1030px;width:3px;height:150px;background:#fe720a;box-shadow:0 0 20px #fe720a"></div><div class="dot" style="left:529px;top:1170px"></div>` +
+    card("petrol", 147, 1210, 2.2)],
+  ["Tax · 00:43", () => T("MALAYSIAN TAX · YA 2025", 230, "kicker") + T("Tax,<br>estimated.", 290) + card("taxcard", 125, 820, 2.6, "glow")],
+  ["Cards return · Business · 00:48", () => T("Personal. Business.<br>One app.", 230) +
+    phone("switch_biz", 250, 560, 1.12) + `<div class="abs" style="left:0;right:0;top:1820px;text-align:center"><span class="chip" style="font-size:26px">PERSONAL <span class="o">→</span> BUSINESS</span></div>`],
+];
+
+// ---------------------------------------------------------- concept 3: editorial
+const word = (w, x = 80, y = 210, clip = 0) => `<div class="abs big" style="left:${x}px;top:${y}px;font-size:${w.length > 30 ? 168 : 210}px;"><div style="transform:translateY(${clip * 1.2}px);opacity:${1 - clip / 70}">${w}</div></div>`;
+const C3 = [
+  ["Opening · 00:02", () => L("02 / 04", 80, 150, "label") + `<div class="abs center big" style="top:820px">BILLS.</div>` +
+    `<div class="bar" style="left:80px;right:80px;top:1060px"><i style="width:50%"></i></div>`],
+  ["See. · 00:17", () => word('See<span class="o">.</span>') + L("Every account, every ringgit.", 86, 440, "sub") + phone("dashboard", 440, 680) + L("01", 86, 1760, "label")],
+  ["Moving to the next scene (carousel) · 00:21", () => word('Plan<span class="o">.</span>', 80, 210, 38) + phone("dashboard", -260, 680, 1, "opacity:.6") + phone("budgets", 560, 680) + L("02", 86, 1760, "label")],
+  ["Plan. · 00:23", () => word('Plan<span class="o">.</span>') + L("Know before you overspend.", 86, 440, "sub") + phone("budgets", 440, 680) + L("02", 86, 1760, "label")],
+  ["Remember. · 00:29", () => word('Remember<span class="o">.</span>', 80, 210) + L("Bills and reminders, on time.", 86, 440, "sub") + phone("recurring", 440, 680) + L("03", 86, 1760, "label")],
+  ["Keep. · 00:35", () => word('Keep<span class="o">.</span>') + L("Every receipt, linked to its payment.", 86, 440, "sub") + phone("library_open", 440, 680) + L("04", 86, 1760, "label")],
+  ["Prepare. · 00:41", () => word('Prepare<span class="o">.</span>') + L('Estimated refund <b style="color:#f4f4f6">RM 2,585.67</b> · YA 2025', 86, 440, "sub") + phone("tax", 440, 680) + L("05", 86, 1760, "label")],
+];
+
+const q = new URLSearchParams(location.search), c = +q.get("c"), s = +q.get("s");
+const scenes = [C1, C2, C3][c - 1];
+if (c === 3) document.getElementById("bg").className = "bg cool";
+document.getElementById("root").innerHTML = scenes[s][1]();
+window.N = scenes.length; window.TITLE = scenes[s][0];
+</script></body></html>

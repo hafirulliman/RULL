@@ -3,6 +3,7 @@
 //        node src/render.cjs 0 900          → frames [0, 900)
 //        node src/render.cjs --at 3.5 16 40 → preview stills (seconds) into build/preview/
 //        node src/render.cjs --draft         → every 2nd frame (15 fps) into build/draft/, for a quick review copy
+// STAGE=v7 renders v7/stage.html instead, into build/<preview|draft|frames>_v7/.
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const { start } = require("./serve.cjs");
@@ -18,9 +19,10 @@ const { start } = require("./serve.cjs");
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  await page.goto(`http://localhost:${port}/src/stage.html`);
+  const STAGE = process.env.STAGE || "src";
+  await page.goto(`http://localhost:${port}/${STAGE}/stage.html`);
   await page.evaluate(() => window.stageReady);
-  const outDir = path.join(__dirname, "..", "build", preview ? "preview" : draft ? "draft" : "frames");
+  const outDir = path.join(__dirname, "..", "build", (preview ? "preview" : draft ? "draft" : "frames") + (STAGE === "src" ? "" : "_" + STAGE));
   fs.mkdirSync(outDir, { recursive: true });
   const total = await page.evaluate(() => window.TOTAL_FRAMES);
   const frames = preview

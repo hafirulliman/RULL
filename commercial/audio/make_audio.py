@@ -17,6 +17,10 @@ DUR = 60.0
 N = int(SR * DUR)
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 rng = np.random.default_rng(20261222)
+# V7=1 builds the v7 soundtrack (v7/timeline.json → build/audio/rull_soundtrack_v7.wav):
+# same score, sections moved to the v7 scenes, and its own sound effects.
+V7 = os.environ.get("V7") == "1"
+D0, C0, UP = (35, 39, 47) if V7 else (34, 40, 46)  # breakdown start, drop, hook octave-up
 
 L = np.zeros(N)
 R = np.zeros(N)
@@ -270,9 +274,9 @@ def section(names, a, b, tag, step=2.0):
 
 
 section(["Am", "F", "C", "G"], 15, 25, "A")
-section(["F", "G", "Em", "Am", "Dm", "Em", "F", "G"], 25, 34, "B")
-section(["Am", "F"], 34, 40, "D", 3.0)
-section(["Am", "F", "C", "G"], 40, 50.6, "C")
+section(["F", "G", "Em", "Am", "Dm", "Em", "F", "G"], 25, D0, "B")
+section(["Am", "F"], D0, C0, "D", (C0 - D0) / 2)
+section(["Am", "F", "C", "G"], C0, 50.6, "C")
 PAD = {"S": (0.5, 1.0), "A": (0.3, 1.3), "B": (0.3, 1.1), "D": (0.46, 0.7), "C": (0.32, 1.5)}
 for name, start, d, tag in plan:
     g, br = PAD[tag]
@@ -343,7 +347,7 @@ while t < 50.5 - 1e-6:
             add(hat(0.05), t + q * BEAT / 4, gain=(0.24, 0.09, 0.16, 0.1)[q], pan=(-0.25, 0.3, -0.1, 0.35)[q], bus=drums)
         if t >= 20:
             add(open_hat(), t + BEAT / 2, gain=0.14, pan=0.2, bus=drums)
-    elif 25 <= t < 34:  # B: snare backbeat, 8th hats, an extra kick before each bar
+    elif 25 <= t < D0:  # B: snare backbeat, 8th hats, an extra kick before each bar
         add(kick_punch(), t, gain=0.9, bus=drums); sidechain(t, 0.5)
         if b == 3:
             add(kick_punch(), t + 0.75 * BEAT, gain=0.55, bus=drums)
@@ -352,8 +356,8 @@ while t < 50.5 - 1e-6:
         for q in (0, 2):
             add(hat(0.07), t + q * BEAT / 4, gain=0.17 if q else 0.1, pan=0.25, bus=drums)
         add(fft_filter(rng.standard_normal(int(0.05 * SR)), lo=5000) * np.exp(-tvec(0.05) * 60), t + 0.75 * BEAT, gain=0.07, pan=-0.3, bus=drums)
-    elif 34 <= t < 40:  # breakdown: drums out; a muffled heartbeat from 37
-        if t >= 37 and b in (0, 2):
+    elif D0 <= t < C0:  # breakdown: drums out; a muffled heartbeat for its last 3 s
+        if t >= C0 - 3 and b in (0, 2):
             add(fft_filter(kick_punch(), hi=200), t, gain=0.6, bus=drums)
     else:  # C: the drop, everything plus 16th hats and open hats
         add(kick_punch(), t, gain=1.0, bus=drums); sidechain(t, 0.65)
@@ -367,11 +371,11 @@ for i, f0 in enumerate((220, 190, 160, 130)):  # tom fill into section B
     add(tom(f0), 24.5 + i * BEAT / 4, gain=0.5, pan=-0.3 + 0.2 * i, bus=drums)
 add(crash(2.0), 25.0, gain=0.16, bus=drums)
 for i in range(24):  # snare build out of the breakdown
-    at = 38.5 + 1.5 * (1 - (1 - i / 24) ** 1.7)
+    at = C0 - 1.5 + 1.5 * (1 - (1 - i / 24) ** 1.7)
     add(snare(0.1), at, gain=0.08 + 0.3 * i / 23, bus=drums)
-add(riser(2.6), 37.4, gain=0.24, bus=drums)
-add(crash(2.4), 40.0, gain=0.24, bus=drums)
-add(crash(1.8), 46.0, gain=0.15, pan=-0.2, bus=drums)
+add(riser(2.6), C0 - 2.6, gain=0.24, bus=drums)
+add(crash(2.4), C0, gain=0.24, bus=drums)
+add(crash(1.8), UP, gain=0.15, pan=-0.2, bus=drums)
 
 # --- bass by section.
 for name, start, d, tag in plan:
@@ -425,7 +429,7 @@ HOOK = {  # eighth notes per bar (None = rest), MIDI
 for name, start, d, tag in plan:
     if tag != "C":
         continue
-    up = 12 if start >= 46 else 0
+    up = 12 if start >= UP else 0
     for i, n in enumerate(HOOK[name]):
         at = start + i * BEAT / 2
         if n is None or at >= min(start + d, 50.4):
@@ -461,8 +465,10 @@ add(pad_chord([NOTE(n) for n in CHORDS["Cadd9"]], 5.0, bright=1.0), 55.0, gain=0
 
 # --------------------------------------------------------------------- SFX
 sfx = (np.zeros(N), np.zeros(N))
-tl = json.load(open(os.path.join(ROOT, "src", "timeline.json")))
+tl = json.load(open(os.path.join(ROOT, "v7" if V7 else "src", "timeline.json")))
 for s in tl["segments"]:
+    if s["clip"] == "home":
+        continue
     meta = json.load(open(os.path.join(ROOT, "build", "footage", s["clip"], "meta.json")))
     for e in meta["events"]:
         ct = e["t"]
@@ -471,6 +477,9 @@ for s in tl["segments"]:
         at = s["a"] + (ct - s["ca"]) * (s["b"] - s["a"]) / (s["cb"] - s["ca"])
         if e["type"] == "tap":
             add(ui_click(), at, gain=0.32, pan=(e["x"] / 393 - 0.5) * 0.6, bus=sfx)
+        if V7 and e["type"] == "type":  # soft key ticks while a field is typed
+            for q in range(e["text"]):
+                add(fft_filter(rng.standard_normal(int(0.012 * SR)), lo=3000) * np.exp(-tvec(0.012) * 300), at + q * 0.085 * (s["b"] - s["a"]) / (s["cb"] - s["ca"]), gain=0.05, pan=0.1, bus=sfx)
         if e["type"] == "mark" and e["label"] == "shutter":
             add(shutter(), at, gain=0.65, bus=sfx)
 
@@ -520,40 +529,62 @@ def ding(f):
     return bell(f, 1.2) + 0.5 * bell(f * 1.5, 1.2)
 
 
-# Scene joins: each one sounds different, like the move it goes with.
-add(whoosh(0.6, 600, 9000), 19.7, gain=0.26, pan=-0.3, bus=sfx)                   # 20 spin
-add(tick(2600), 20.0, gain=0.15, bus=sfx)
-add(fft_filter(whoosh(0.8, 300, 2500), hi=3000), 24.6, gain=0.22, pan=0.15, bus=sfx)   # 25 soft glide
-add(pluck(1318.5, 0.5), 25.0, gain=0.07, bus=sfx)
-add(fft_filter(whoosh(0.35, 1500, 6000), lo=900), 29.72, gain=0.24, pan=-0.6, bus=sfx)   # 30 slide out…
-add(fft_filter(whoosh(0.35, 6000, 1500), lo=900), 30.0, gain=0.24, pan=0.6, bus=sfx)     # …and in
-add(whoosh(0.6, 250, 6000), 33.7, gain=0.24, bus=sfx)                              # 34 phone rises out and back
-add(impact(1.2) * 0.45, 34.0, gain=0.26, bus=sfx)
-add(fft_filter(rng.standard_normal(int(0.9 * SR)), lo=1500, hi=7000) * env_adsr(0.9, a=0.2, r=0.4) * 0.5, 34.2, gain=0.12, pan=-0.2, bus=sfx)  # paper rustle
-for i in range(4):                                                                  # each receipt lands in the phone
-    add(whoosh(0.35, 800, 5000), 35.45 + i * 0.25, gain=0.09, pan=(-0.4, 0.4, -0.3, 0.3)[i], bus=sfx)
-    add(tick((1568, 1760, 1976, 2349)[i], 0.05), 35.9 + i * 0.25, gain=0.16, pan=(-0.2, 0.2, -0.1, 0.1)[i], bus=sfx)
-add(stutter(0.28), 39.72, gain=0.18, pan=0.2, bus=sfx)                              # 40 flash
-add(flash_pop(), 40.0, gain=0.34, bus=sfx)
-add(zap_down(0.55), 45.72, gain=0.2, pan=0.25, bus=sfx)                             # 46 spin back
-add(tick(1800), 46.0, gain=0.16, bus=sfx)
+if not V7:
+    # Scene joins: each one sounds different, like the move it goes with.
+    add(whoosh(0.6, 600, 9000), 19.7, gain=0.26, pan=-0.3, bus=sfx)                   # 20 spin
+    add(tick(2600), 20.0, gain=0.15, bus=sfx)
+    add(fft_filter(whoosh(0.8, 300, 2500), hi=3000), 24.6, gain=0.22, pan=0.15, bus=sfx)   # 25 soft glide
+    add(pluck(1318.5, 0.5), 25.0, gain=0.07, bus=sfx)
+    add(fft_filter(whoosh(0.35, 1500, 6000), lo=900), 29.72, gain=0.24, pan=-0.6, bus=sfx)   # 30 slide out…
+    add(fft_filter(whoosh(0.35, 6000, 1500), lo=900), 30.0, gain=0.24, pan=0.6, bus=sfx)     # …and in
+    add(whoosh(0.6, 250, 6000), 33.7, gain=0.24, bus=sfx)                              # 34 phone rises out and back
+    add(impact(1.2) * 0.45, 34.0, gain=0.26, bus=sfx)
+    add(fft_filter(rng.standard_normal(int(0.9 * SR)), lo=1500, hi=7000) * env_adsr(0.9, a=0.2, r=0.4) * 0.5, 34.2, gain=0.12, pan=-0.2, bus=sfx)  # paper rustle
+    for i in range(4):                                                                  # each receipt lands in the phone
+        add(whoosh(0.35, 800, 5000), 35.45 + i * 0.25, gain=0.09, pan=(-0.4, 0.4, -0.3, 0.3)[i], bus=sfx)
+        add(tick((1568, 1760, 1976, 2349)[i], 0.05), 35.9 + i * 0.25, gain=0.16, pan=(-0.2, 0.2, -0.1, 0.1)[i], bus=sfx)
+    add(stutter(0.28), 39.72, gain=0.18, pan=0.2, bus=sfx)                              # 40 flash
+    add(flash_pop(), 40.0, gain=0.34, bus=sfx)
+    add(zap_down(0.55), 45.72, gain=0.2, pan=0.25, bus=sfx)                             # 46 spin back
+    add(tick(1800), 46.0, gain=0.16, bus=sfx)
 
-# Moments inside scenes.
-add(shimmer(1.0, 1568), 16.45, gain=0.08, bus=sfx)                                 # balance card rises
-add(whoosh(0.5, 900, 6000), 16.3, gain=0.1, bus=sfx)
-add(whoosh(0.45, 5000, 900), 17.3, gain=0.08, bus=sfx)                             # card settles back
-for i in range(4):                                                                  # account-type chips
-    add(tick((1760, 1975, 2217, 2637)[i]), 21.0 + i * 0.25, gain=0.2, pan=-0.3 + 0.2 * i, bus=sfx)
-for k, f in enumerate((523.3, 784.0)):                                              # budget card: soft two-note bloop
-    add(pluck(f, 0.35), 26.6 + k * 0.12, gain=0.18, bus=sfx)
-add(ding(1046.5), 30.5, gain=0.12, pan=-0.2, bus=sfx)                               # Netflix due in 5 days
-add(ding(1318.5), 31.0, gain=0.12, pan=0.2, bus=sfx)                                # TNB due in 6 days
-ct = 40.8                                                                           # refund counting up
-while ct < 42.6:
-    add(tick(2400 + 900 * (ct - 40.8)), ct, gain=0.07, bus=sfx)
-    ct += 0.045 + 0.07 * ((ct - 40.8) / 1.8) ** 2
-add(bell(NOTE(88), 1.4), 42.6, gain=0.14, bus=sfx); add(bell(NOTE(93), 1.6), 42.68, gain=0.12, bus=sfx)
-add(tick(1400), 48.15, gain=0.2, bus=sfx); add(shimmer(0.9, 1975), 48.2, gain=0.06, bus=sfx)   # PERSONAL → BUSINESS
+    # Moments inside scenes.
+    add(shimmer(1.0, 1568), 16.45, gain=0.08, bus=sfx)                                 # balance card rises
+    add(whoosh(0.5, 900, 6000), 16.3, gain=0.1, bus=sfx)
+    add(whoosh(0.45, 5000, 900), 17.3, gain=0.08, bus=sfx)                             # card settles back
+    for i in range(4):                                                                  # account-type chips
+        add(tick((1760, 1975, 2217, 2637)[i]), 21.0 + i * 0.25, gain=0.2, pan=-0.3 + 0.2 * i, bus=sfx)
+    for k, f in enumerate((523.3, 784.0)):                                              # budget card: soft two-note bloop
+        add(pluck(f, 0.35), 26.6 + k * 0.12, gain=0.18, bus=sfx)
+    add(ding(1046.5), 30.5, gain=0.12, pan=-0.2, bus=sfx)                               # Netflix due in 5 days
+    add(ding(1318.5), 31.0, gain=0.12, pan=0.2, bus=sfx)                                # TNB due in 6 days
+    ct = 40.8                                                                           # refund counting up
+    while ct < 42.6:
+        add(tick(2400 + 900 * (ct - 40.8)), ct, gain=0.07, bus=sfx)
+        ct += 0.045 + 0.07 * ((ct - 40.8) / 1.8) ** 2
+    add(bell(NOTE(88), 1.4), 42.6, gain=0.14, bus=sfx); add(bell(NOTE(93), 1.6), 42.68, gain=0.12, bus=sfx)
+    add(tick(1400), 48.15, gain=0.2, bus=sfx); add(shimmer(0.9, 1975), 48.2, gain=0.06, bus=sfx)   # PERSONAL → BUSINESS
+else:
+    # v7: every join is the same soft, filtered glide (the camera eases, nothing whips),
+    # with one quiet pluck on the new scene; pitches climb through the tour.
+    for k, at in enumerate((19.0, 23.5, 27.5, 31.0, 35.0, 39.0, 43.0, 47.0)):
+        add(fft_filter(whoosh(0.9, 250, 3200), hi=3500), at - 0.55, gain=0.2, pan=(-0.25, 0.25)[k % 2], bus=sfx)
+        add(pluck(NOTE((69, 72, 74, 76, 79, 81, 84, 86)[k]), 0.5), at + 0.02, gain=0.06, bus=sfx)
+    add(tick(1760), 15.9, gain=0.12, pan=-0.3, bus=sfx); add(tick(2093), 16.0, gain=0.12, pan=0.3, bus=sfx)  # names
+    add(riser(0.8) * 0.6 + fft_filter(whoosh(0.8, 200, 4000), hi=5000), 20.95, gain=0.22, bus=sfx)          # push in to the icon
+    add(ui_click(), 21.8, gain=0.34, bus=sfx)                                                                 # tap RULL
+    add(fft_filter(whoosh(0.6, 700, 6000), lo=500), 22.0, gain=0.16, bus=sfx); add(shimmer(1.2, 1568), 22.1, gain=0.12, bus=sfx)  # app opens
+    add(fft_filter(whoosh(0.5, 4000, 600), lo=300), 25.4, gain=0.12, bus=sfx)                                 # light → dark
+    for i in range(4):                                                                                          # account-type chips
+        add(tick((1760, 1975, 2217, 2637)[i]), 31.6 + i * 0.22, gain=0.18, pan=-0.3 + 0.2 * i, bus=sfx)
+    add(ding(1046.5), 36.4, gain=0.12, pan=-0.2, bus=sfx); add(ding(1318.5), 36.75, gain=0.12, pan=0.2, bus=sfx)  # reminders
+    add(shimmer(0.8, 1975), 39.7, gain=0.08, bus=sfx)                                                         # receipt added
+    ct = 43.5                                                                                                   # refund counting up
+    while ct < 45.3:
+        add(tick(2400 + 900 * (ct - 43.5)), ct, gain=0.07, bus=sfx)
+        ct += 0.045 + 0.07 * ((ct - 43.5) / 1.8) ** 2
+    add(bell(NOTE(88), 1.4), 45.3, gain=0.14, bus=sfx); add(bell(NOTE(93), 1.6), 45.38, gain=0.12, bus=sfx)
+    add(tick(1400), 48.65, gain=0.2, bus=sfx); add(shimmer(0.9, 1975), 48.7, gain=0.06, bus=sfx)                # PERSONAL → BUSINESS
 add(whoosh(2.4, 150, 6000), 50.6, gain=0.34, bus=sfx)                     # 360° turn
 add(impact(3.0), 53.0, gain=0.5, bus=sfx)                                 # wordmark lands
 add(shimmer(2.4), 53.02, gain=0.22, bus=sfx)
@@ -599,9 +630,9 @@ mix *= 10 ** (-1 / 20) / np.abs(mix).max()
 out = os.path.join(ROOT, "build", "audio")
 os.makedirs(out, exist_ok=True)
 pcm = (mix.T * 32767).astype("<i2")
-with wave.open(os.path.join(out, "rull_soundtrack.wav"), "wb") as w:
+with wave.open(os.path.join(out, "rull_soundtrack_v7.wav" if V7 else "rull_soundtrack.wav"), "wb") as w:
     w.setnchannels(2)
     w.setsampwidth(2)
     w.setframerate(SR)
     w.writeframes(pcm.tobytes())
-print(f"wrote {out}/rull_soundtrack.wav · {N / SR:.2f} s · RMS {20 * np.log10(np.sqrt((mix ** 2).mean())):.1f} dBFS")
+print(f"wrote {out}/rull_soundtrack{'_v7' if V7 else ''}.wav · {N / SR:.2f} s · RMS {20 * np.log10(np.sqrt((mix ** 2).mean())):.1f} dBFS")

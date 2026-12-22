@@ -1,0 +1,17 @@
+{
+  "note": "v7: scene time (a–b, s) → recorded clip time (ca–cb, s). 'home' is drawn on the stage (iPhone home screen), not recorded. segments2 is the second phone (Atiqah) in the couple scene.",
+  "segments": [
+    { "clip": "dashboard", "a": 15.0, "b": 19.0, "ca": 0.2, "cb": 4.2 },
+    { "clip": "home", "a": 19.0, "b": 23.5, "ca": 0, "cb": 4.5 },
+    { "clip": "theme", "a": 23.5, "b": 27.5, "ca": 0.25, "cb": 4.75 },
+    { "clip": "dashboard", "a": 27.5, "b": 31.0, "ca": 3.6, "cb": 7.6 },
+    { "clip": "accounts", "a": 31.0, "b": 35.0, "ca": 0.9, "cb": 5.1 },
+    { "clip": "reminders", "a": 35.0, "b": 39.0, "ca": 0.2, "cb": 4.2 },
+    { "clip": "upload", "a": 39.0, "b": 43.0, "ca": 0.8, "cb": 5.4 },
+    { "clip": "tax", "a": 43.0, "b": 47.0, "ca": 1.85, "cb": 6.3 },
+    { "clip": "switch", "a": 47.0, "b": 50.6, "ca": 0.3, "cb": 4.3, "skip": [[2.25, 2.34]] }
+  ],
+  "segments2": [
+    { "clip": "wife", "a": 15.0, "b": 19.0, "ca": 0.2, "cb": 4.2 }
+  ]
+}

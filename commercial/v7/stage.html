@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RULL commercial stage · v7</title>
+<script type="importmap">
+  { "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<style>
+  :root { --orange: #fe720a; --ink: #ffffff; --soft: #b9b9c0; --dim: #7c7c86; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #050506; }
+  body { font-family: "Inter Display", Inter, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  #bg { position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 58%, #19191c 0%, #0b0b0d 55%, #050506 100%); }
+  #glow { position: absolute; left: 50%; top: 1130px; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; border-radius: 50%;
+          background: radial-gradient(circle, rgba(254,114,10,.26) 0%, rgba(254,114,10,.08) 38%, rgba(254,114,10,0) 68%); opacity: 0; }
+  #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  .abs { position: absolute; left: 0; right: 0; text-align: center; will-change: transform, opacity; }
+  .word { font-weight: 800; font-size: 118px; letter-spacing: .02em; line-height: 1; }
+  .kicker { font-weight: 500; font-size: 30px; letter-spacing: .32em; color: var(--soft); text-transform: uppercase; }
+  .head { font-weight: 800; font-size: 76px; letter-spacing: -.005em; line-height: 1.04; }
+  .sub { font-weight: 500; font-size: 38px; color: var(--soft); letter-spacing: .02em; }
+  .note { font-weight: 500; font-size: 25px; color: var(--dim); letter-spacing: .04em; }
+  .o { color: var(--orange); }
+  #line { position: absolute; left: 140px; right: 140px; height: 4px; top: 1230px; background: linear-gradient(90deg, rgba(254,114,10,0), var(--orange) 18%, var(--orange) 82%, rgba(254,114,10,0)); transform-origin: 50% 50%; }
+  .name { position: absolute; font-weight: 700; font-size: 92px; letter-spacing: .06em; white-space: pre; }
+  .name span { display: inline-block; will-change: transform, opacity, filter; }
+  .letter { position: absolute; font-weight: 900; font-size: 92px; will-change: transform, opacity; white-space: pre; }
+  #wordmark { position: absolute; left: 50%; top: 0; width: 728px; margin-left: -364px; }
+  #mark { position: absolute; left: 50%; width: 300px; margin-left: -150px; }
+  .rulline { font-weight: 700; font-size: 31px; letter-spacing: .16em; color: #ececf0; white-space: nowrap; }
+  .rulline .rw { display: inline-block; }
+  .rulline b { color: var(--orange); font-weight: 900; }
+  .rulline i { font-style: normal; color: var(--orange); margin: 0 .45em 0 .3em; }
+  .flipwrap { position: absolute; left: 0; right: 0; top: 935px; height: 0; perspective: 1600px; }
+  .endmark { position: absolute; left: 50%; width: 728px; margin-left: -364px; top: -86px; backface-visibility: hidden; }
+  .favicon { position: absolute; left: 50%; width: 300px; height: 300px; margin-left: -150px; top: -150px; border-radius: 68px;
+             box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 90px rgba(254,114,10,.35); backface-visibility: hidden; }
+  .bignum { font-weight: 800; font-size: 128px; letter-spacing: -.01em; color: var(--orange); line-height: 1; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-flex; gap: 22px; align-items: center; padding: 16px 34px; border-radius: 999px; border: 2px solid #2a2a30; background: rgba(20,20,23,.8); font-weight: 700; font-size: 32px; letter-spacing: .18em; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #fff 0%, #ffe3c9 45%, #fe720a 120%); opacity: 0; }
+  .chips { display: flex; gap: 14px; justify-content: center; }
+  .head { font-size: 80px; letter-spacing: -.012em; line-height: 1.04; }
+  .chip { display: inline-block; padding: 12px 24px; border-radius: 999px; border: 2px solid rgba(254,114,10,.55); background: rgba(254,114,10,.1);
+          font-weight: 700; font-size: 26px; letter-spacing: .14em; color: #f3f3f5; }
+  #vignette { position: absolute; inset: 0; background: radial-gradient(130% 90% at 50% 50%, rgba(0,0,0,0) 60%, rgba(0,0,0,.55) 100%); }
+  .sub { font-weight: 500; font-size: 34px; color: var(--soft); letter-spacing: .01em; }
+  .who { position: absolute; font-weight: 700; font-size: 28px; letter-spacing: .2em; color: var(--soft); text-transform: uppercase; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; }
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="glow"></div>
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="vignette" class="layer"></div>
+  <div id="flash" class="layer"></div>
+  <div id="ui" class="layer"></div>
+  <div id="fade" class="layer"></div>
+  <script type="module" src="./stage.js"></script>
+</body>
+</html>

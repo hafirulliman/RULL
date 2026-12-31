@@ -236,7 +236,7 @@ export function TransactionsPage() {
         <div className={cn("space-y-4 transition-opacity", tx.isFetching && !tx.isFetchingNextPage && "opacity-70")}>
           {groups.map((g) => (
             <section key={g.key} aria-label={g.label || "Transactions"}>
-              {g.label && <h2 className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-subtle">{g.label}</h2>}
+              {g.label && <h2 className="mb-1 px-2 text-[13px] font-semibold text-subtle">{g.label}</h2>}
               <Card className="p-1.5">
                 {g.items.map((t) => (
                   <TransactionRow

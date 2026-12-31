@@ -1,6 +1,6 @@
 import { ArrowRight, Paperclip, Repeat } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { formatDay } from "@/lib/dates";
+import { formatDayShort } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { AccountWithBalance } from "@/features/accounts/api";
 import type { Category } from "@/features/categories/api";
@@ -49,7 +49,7 @@ export function TransactionRow({
           ) : (
             <>
               {cat?.name ?? "Uncategorised"} · {acc?.name ?? "Account"}
-              {showDate && ` · ${formatDay(showDate)}`}
+              {showDate && ` · ${formatDayShort(showDate)}`}
             </>
           )}
         </span>

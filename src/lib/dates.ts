@@ -88,12 +88,19 @@ const dayYearFmt = new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "sh
 const monthFmt = new Intl.DateTimeFormat("en-MY", { month: "short" });
 const monthYearFmt = new Intl.DateTimeFormat("en-MY", { month: "long", year: "numeric" });
 
+const dayMonthFmt = new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "long" });
+const dayMonthYearFmt = new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "long", year: "numeric" });
+const weekdayFmt = new Intl.DateTimeFormat("en-MY", { weekday: "long" });
+
+/** Day heading: "31 December, Thursday" (the year is added when it is not this year). */
 export function formatDay(iso: string, now = new Date()): string {
-  const t = toISODate(now);
-  const y = new Date(now);
-  y.setDate(y.getDate() - 1);
-  if (iso === t) return "Today";
-  if (iso === toISODate(y)) return "Yesterday";
+  const d = parseISODate(iso);
+  const date = d.getFullYear() === now.getFullYear() ? dayMonthFmt.format(d) : dayMonthYearFmt.format(d);
+  return `${date}, ${weekdayFmt.format(d)}`;
+}
+
+/** Short day for a row: "Thu, 31 Dec" (with the year when it is not this year). */
+export function formatDayShort(iso: string, now = new Date()): string {
   const d = parseISODate(iso);
   return d.getFullYear() === now.getFullYear() ? dayFmt.format(d) : dayYearFmt.format(d);
 }

@@ -34,7 +34,10 @@ function useTaxKey() {
   const user = useUser();
   const qc = useQueryClient();
   const key = useCallback((...parts: unknown[]) => ["tax", user.id, ...parts] as const, [user.id]);
-  const invalidate = useCallback(() => qc.invalidateQueries({ queryKey: ["tax", user.id] }), [qc, user.id]);
+  // Not awaited: a save is done once the database has it (see useWs).
+  const invalidate = useCallback(() => {
+    void qc.invalidateQueries({ queryKey: ["tax", user.id] });
+  }, [qc, user.id]);
   return { userId: user.id, key, invalidate };
 }
 

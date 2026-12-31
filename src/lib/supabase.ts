@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { env } from "./env";
+import { fetchWithTimeout } from "./fetchWithTimeout";
 
 export type Supabase = SupabaseClient<Database>;
 
@@ -10,6 +11,7 @@ export type Supabase = SupabaseClient<Database>;
  */
 export const supabase: Supabase | null = env.ok
   ? createClient<Database>(env.supabaseUrl, env.supabaseKey, {
+      global: { fetch: fetchWithTimeout },
       auth: {
         persistSession: true,
         autoRefreshToken: true,

@@ -12,6 +12,8 @@ export function friendlyError(error: unknown, fallback = "Something went wrong. 
   if (/rate limit|too many requests/i.test(msg) || e.status === 429)
     return "Too many attempts. Please wait a moment and try again.";
   if (/failed to fetch|network/i.test(msg)) return "Can't reach the server. Check your connection.";
+  if (/timed out|timeouterror/i.test(msg) || (error as { name?: string }).name === "TimeoutError")
+    return "The connection is slow. Please try again.";
   // Setup mistakes on the hosting side: say exactly what to fix.
   if (/invalid api key|no api key/i.test(msg))
     return "RULL's Supabase key is wrong. In Vercel, set VITE_SUPABASE_PUBLISHABLE_KEY to the project's publishable key, then redeploy.";

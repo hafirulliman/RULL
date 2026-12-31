@@ -136,6 +136,14 @@ import {
   Wifi,
   Wrench,
   Zap,
+  BanknoteArrowDown,
+  BanknoteX,
+  CircleMinus,
+  TrendingDown,
+  ReceiptText,
+  CigaretteOff,
+  Wind,
+  Cloud,
   type LucideIcon,
 } from "lucide-react";
 import type { Enums } from "@/lib/database.types";
@@ -146,6 +154,14 @@ import { cn } from "@/lib/cn";
  * must never be removed or renamed (old categories would lose their icon).
  */
 export const categoryIcons: Record<string, LucideIcon> = {
+  "cloud": Cloud,
+  "wind": Wind,
+  "cigarette-off": CigaretteOff,
+  "receipt-text": ReceiptText,
+  "trending-down": TrendingDown,
+  "circle-minus": CircleMinus,
+  "banknote-x": BanknoteX,
+  "banknote-arrow-down": BanknoteArrowDown,
   "utensils": Utensils,
   "coffee": Coffee,
   "cup-soda": CupSoda,
@@ -298,7 +314,9 @@ export const iconGroups: Record<Enums<"category_kind">, IconGroup[]> = {
     { label: "Entertainment & travel", icons: ["clapperboard", "popcorn", "film", "plane", "luggage", "hotel", "map-pin", "tent", "mountain", "ship"] },
     { label: "Family & giving", icons: ["users", "baby", "graduation-cap", "book-open", "paw-print", "dog", "cat", "gift", "hand-heart", "heart", "flower-2"] },
     { label: "Work & money", icons: ["briefcase", "laptop", "monitor", "printer", "megaphone", "landmark", "wallet", "piggy-bank", "trending-up", "scale", "paperclip"] },
-    { label: "Other", icons: ["cigarette", "repeat", "smile", "star", "moon", "arrow-up-right", "circle-dot"] },
+    { label: "Deductions & fees", icons: ["banknote-arrow-down", "banknote-x", "circle-minus", "trending-down", "receipt-text", "percent"] },
+    { label: "Vape & smoking", icons: ["cigarette", "wind", "cloud", "cigarette-off"] },
+    { label: "Other", icons: ["repeat", "smile", "star", "moon", "arrow-up-right", "circle-dot"] },
   ],
   income: [
     { label: "Salary & work", icons: ["wallet", "banknote", "briefcase", "briefcase-business", "laptop", "clock", "award", "building-2", "handshake"] },

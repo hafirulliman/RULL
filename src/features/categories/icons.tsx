@@ -147,7 +147,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Enums } from "@/lib/database.types";
-import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -329,9 +328,8 @@ export const iconGroups: Record<Enums<"category_kind">, IconGroup[]> = {
 
 /**
  * The 15 colours offered for a category: pure colours. Categories saved with an
- * older colour keep it (the form still offers it). The icon itself is shaded a
- * little per theme (see .cat-icon in styles) so every colour is readable in
- * both light and dark mode.
+ * older colour keep it (the form still offers it). The icon fills its tile with
+ * the colour and draws the symbol in white or black, whichever reads better.
  */
 export const categoryColors = [
   "#E53935", // red
@@ -351,6 +349,24 @@ export const categoryColors = [
   "#757575", // grey
 ];
 
+/** Relative luminance (WCAG) of a #RRGGBB colour. */
+function luminance(hex: string): number {
+  const ch = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!;
+}
+
+/**
+ * White or black for an icon on a solid category colour: white when it is
+ * clearly readable (contrast 3:1 or more), otherwise near-black.
+ */
+export function iconInk(hex: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return "#FFFFFF";
+  return 1.05 / (luminance(hex) + 0.05) >= 3 ? "#FFFFFF" : "#18181B";
+}
+
 export function CategoryIcon({
   icon,
   color,
@@ -366,8 +382,8 @@ export function CategoryIcon({
   const c = transfer ? "#64748B" : color ?? "#9A9AA3";
   return (
     <span
-      className={cn("cat-icon grid shrink-0 place-items-center rounded-xl", className ?? "size-10")}
-      style={{ "--cat": c, "--cat-bg": `${c}1F` } as CSSProperties}
+      className={cn("grid shrink-0 place-items-center rounded-xl", className ?? "size-10")}
+      style={{ backgroundColor: c, color: iconInk(c) }}
       aria-hidden
     >
       <Icon className="size-[18px]" strokeWidth={2} />

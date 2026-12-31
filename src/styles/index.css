@@ -210,20 +210,3 @@
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(0.96); opacity: 0.85; }
 }
-
-/* Category icons: the saved colour, shaded a little per theme so that every
-   colour (yellow in light mode, indigo or purple in dark mode) stays readable. */
-.cat-icon {
-  color: var(--cat);
-  background-color: var(--cat-bg);
-}
-@supports (color: color-mix(in srgb, red, blue)) {
-  .cat-icon {
-    color: color-mix(in srgb, var(--cat) 60%, black);
-    background-color: color-mix(in srgb, var(--cat) 12%, transparent);
-  }
-  .dark .cat-icon {
-    color: color-mix(in srgb, var(--cat) 70%, white);
-    background-color: color-mix(in srgb, var(--cat) 16%, transparent);
-  }
-}

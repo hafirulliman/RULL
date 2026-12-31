@@ -38,14 +38,6 @@ const typeOptions: { value: TransactionType; label: string; tone: "negative" | "
   { value: "transfer", label: "Transfer", tone: "neutral" },
 ];
 
-export function parseTags(text: string): string[] {
-  return text
-    .split(",")
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 20);
-}
-
 export function TransactionForm({
   existing,
   defaults,
@@ -87,7 +79,8 @@ export function TransactionForm({
   const [date, setDate] = useState(existing?.date ?? defaults?.date ?? today());
   const [description, setDescription] = useState(existing?.description ?? defaults?.description ?? "");
   const [notes, setNotes] = useState(existing?.notes ?? "");
-  const [tagsText, setTagsText] = useState((existing?.tags ?? []).join(", "));
+  // Tags are no longer shown in the form; tags saved earlier are kept as they are.
+  const tags = existing?.tags ?? [];
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -138,7 +131,7 @@ export function TransactionForm({
           date,
           description: desc,
           notes: notes.trim() || null,
-          tags: parseTags(tagsText),
+          tags,
         },
       });
       toast.success(existing ? "Transaction updated" : "Transaction added");
@@ -276,7 +269,6 @@ export function TransactionForm({
         />
       </div>
 
-      <Field label="Tags" value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="e.g. trip, work" hint="Separate tags with commas." />
       <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Optional" />
 
       <Attachments

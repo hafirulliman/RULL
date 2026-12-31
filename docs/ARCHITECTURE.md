@@ -751,3 +751,14 @@ including the multi-currency tests that have since been replaced.
 17. **Unindexed `created_by` columns** (who created a row) are left without
     indexes on purpose: they're never searched, and each index slows writes.
 
+
+### Category order (`…20261231000100_category_order.sql`)
+
+Categories → drag the grip (⋮⋮) on a row, or focus it and use ↑/↓, to change the
+order. Expense and income lists are ordered separately; pickers use the same
+order. The new order is saved in one call to `reorder_categories(workspace, ids)`,
+a `SECURITY INVOKER` function, so the normal RLS update policy decides what can
+change (another user's ids are ignored; `anon` cannot call it). If the migration
+has not been run yet, the app falls back to one update per row. The icon picker
+offers a separate, grouped icon set for income and for expense categories; icon
+names stored in the database are never removed.

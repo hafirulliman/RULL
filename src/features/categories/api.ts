@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Enums, Tables } from "@/lib/database.types";
 import { getSupabase } from "@/lib/supabase";
 import { useWs } from "@/lib/wsQuery";
@@ -47,13 +47,17 @@ export interface CategoryInput {
 }
 
 export function useSaveCategory() {
-  const { wsId, invalidate } = useWs();
+  const { wsId, key, invalidate } = useWs();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, input }: { id?: string; input: CategoryInput }) => {
       const sb = getSupabase();
+      // A new category goes to the end of its list (after any order the user set).
+      const same = (qc.getQueryData<Category[]>(key("categories")) ?? []).filter((c) => c.kind === input.kind);
+      const last = same.reduce((m, c) => Math.max(m, c.sort_order), 0);
       const res = id
         ? await sb.from("categories").update(input).eq("id", id).select().single()
-        : await sb.from("categories").insert({ ...input, workspace_id: wsId, sort_order: 100 }).select().single();
+        : await sb.from("categories").insert({ ...input, workspace_id: wsId, sort_order: last + 1 }).select().single();
       if (res.error) throw res.error;
       return res.data;
     },
@@ -83,5 +87,43 @@ export function useDeleteCategory() {
       if (error) throw error;
     },
     onSuccess: invalidate,
+  });
+}
+
+/**
+ * Saves a new order for one list (expense or income), given as ids top to bottom.
+ * The list moves at once (optimistic); if saving fails it goes back.
+ */
+export function useReorderCategories() {
+  const { wsId, key, invalidate } = useWs();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      const sb = getSupabase();
+      const { error } = await sb.rpc("reorder_categories", { _workspace_id: wsId, _ids: ids });
+      if (!error) return;
+      // Database not updated yet (migration 20261231000100 not run): one update per row instead.
+      if (error.code !== "PGRST202") throw error;
+      const results = await Promise.all(
+        ids.map((id, i) => sb.from("categories").update({ sort_order: i + 1 }).eq("id", id).eq("workspace_id", wsId)),
+      );
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
+    },
+    onMutate: async (ids) => {
+      await qc.cancelQueries({ queryKey: key("categories") });
+      const before = qc.getQueryData<Category[]>(key("categories"));
+      const pos = new Map(ids.map((id, i) => [id, i + 1]));
+      qc.setQueryData<Category[]>(key("categories"), (old) =>
+        old
+          ?.map((c) => (pos.has(c.id) ? { ...c, sort_order: pos.get(c.id)! } : c))
+          .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
+      );
+      return { before };
+    },
+    onError: (_e, _ids, ctx) => {
+      if (ctx?.before) qc.setQueryData(key("categories"), ctx.before);
+    },
+    onSettled: invalidate,
   });
 }

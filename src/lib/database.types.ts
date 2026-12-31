@@ -1198,10 +1198,6 @@ export type Database = {
           transaction_count: number;
         }[];
       };
-      reorder_categories: {
-        Args: { _ids: string[]; _workspace_id: string };
-        Returns: undefined;
-      };
       create_workspace: {
         Args: { _kind?: Database["public"]["Enums"]["workspace_kind"]; _name: string };
         Returns: {
@@ -1260,6 +1256,7 @@ export type Database = {
         };
         Returns: string;
       };
+      reorder_categories: { Args: { _ids: string[]; _workspace_id: string }; Returns: undefined };
       report_account_activity: {
         Args: { _from: string; _to: string; _workspace_id: string };
         Returns: {

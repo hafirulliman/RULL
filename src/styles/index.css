@@ -194,10 +194,3 @@
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(0.96); opacity: 0.85; }
 }
-
-/* Dashboard "hide amounts" (eye button): blur every figure in the hidden area. */
-[data-hide-amounts] .tabular:not([data-masked]),
-[data-hide-amounts] .recharts-yAxis-tick-labels text {
-  filter: blur(7px);
-  user-select: none;
-}

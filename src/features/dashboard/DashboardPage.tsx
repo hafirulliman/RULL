@@ -42,7 +42,7 @@ function Stat({ label, value, icon, tone, hint, masked }: { label: string; value
         {icon}
         {label}
       </p>
-      <p data-masked={masked || undefined} className={cn("mt-1.5 truncate text-xl font-semibold tracking-tight tabular sm:text-2xl", tone === "negative" && !masked && "text-negative")}>{value}</p>
+      <p className={cn("mt-1.5 truncate text-xl font-semibold tracking-tight tabular sm:text-2xl", tone === "negative" && !masked && "text-negative")}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
     </Card>
   );
@@ -148,7 +148,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div data-hide-amounts={hidden || undefined}>
+    <>
       {header}
 
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -177,7 +177,6 @@ export function DashboardPage() {
               <Skeleton className="mt-2 h-10 w-48" />
             ) : (
               <p
-                data-masked={hidden || undefined}
                 className={cn("mt-1 text-[2.1rem] font-semibold leading-tight tracking-tight tabular sm:text-[2.5rem]", toUnits(total) < 0n && !hidden && "text-negative")}
               >
                 {formatMoney(total)}
@@ -222,7 +221,7 @@ export function DashboardPage() {
                   hint="Not a business expense"
                 />
               ) : (
-                <Stat label="Transactions" masked icon={<Info className="size-4 text-muted" />} value={String(sBase?.transaction_count ?? 0)} hint={periodLabels[preset]} />
+                <Stat label="Transactions" icon={<Info className="size-4 text-muted" />} value={String(sBase?.transaction_count ?? 0)} hint={periodLabels[preset]} />
               )}
             </>
           )}
@@ -323,6 +322,6 @@ export function DashboardPage() {
           </Card>
         </div>
       </div>
-    </div>
+    </>
   );
 }

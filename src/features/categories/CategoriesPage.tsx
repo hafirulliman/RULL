@@ -101,7 +101,7 @@ function CategoryForm({ existing, kind, onDone }: { existing?: Category; kind: C
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Colour</legend>
         <div className="flex flex-wrap gap-2">
-          {categoryColors.map((c) => (
+          {(existing?.color && !categoryColors.includes(existing.color) ? [existing.color, ...categoryColors] : categoryColors).map((c) => (
             <button
               key={c}
               type="button"

@@ -147,6 +147,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Enums } from "@/lib/database.types";
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -326,13 +327,28 @@ export const iconGroups: Record<Enums<"category_kind">, IconGroup[]> = {
   ],
 };
 
+/**
+ * The 15 colours offered for a category: pure colours. Categories saved with an
+ * older colour keep it (the form still offers it). The icon itself is shaded a
+ * little per theme (see .cat-icon in styles) so every colour is readable in
+ * both light and dark mode.
+ */
 export const categoryColors = [
-  // Existing colours first (saved on categories); new shades after.
-  "#E45D29", "#D97706", "#A16207", "#17924F", "#0D9488", "#0891B2", "#2563EB",
-  "#4F46E5", "#7C3AED", "#A21CAF", "#DB2777", "#DC2626", "#64748B", "#9A9AA3",
-  "#F97316", "#F59E0B", "#CA8A04", "#84CC16", "#10B981", "#14B8A6", "#06B6D4",
-  "#0EA5E9", "#60A5FA", "#8B5CF6", "#C084FC", "#EC4899", "#F43F5E", "#E11D48",
-  "#92400E", "#78716C", "#334155",
+  "#E53935", // red
+  "#FB8C00", // orange
+  "#FFB300", // amber
+  "#FDD835", // yellow
+  "#7CB342", // lime
+  "#43A047", // green
+  "#00897B", // teal
+  "#00ACC1", // cyan
+  "#039BE5", // sky blue
+  "#1E66F5", // blue
+  "#3949AB", // indigo
+  "#8E24AA", // purple
+  "#E91E63", // pink
+  "#795548", // brown
+  "#757575", // grey
 ];
 
 export function CategoryIcon({
@@ -350,8 +366,8 @@ export function CategoryIcon({
   const c = transfer ? "#64748B" : color ?? "#9A9AA3";
   return (
     <span
-      className={cn("grid shrink-0 place-items-center rounded-xl", className ?? "size-10")}
-      style={{ backgroundColor: `${c}1F`, color: c }}
+      className={cn("cat-icon grid shrink-0 place-items-center rounded-xl", className ?? "size-10")}
+      style={{ "--cat": c, "--cat-bg": `${c}1F` } as CSSProperties}
       aria-hidden
     >
       <Icon className="size-[18px]" strokeWidth={2} />

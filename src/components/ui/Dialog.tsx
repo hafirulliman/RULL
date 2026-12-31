@@ -94,7 +94,8 @@ export function Dialog({
         tabIndex={-1}
         className={cn(
           "relative w-full bg-elevated shadow-pop outline-none",
-          "max-h-[92dvh] overflow-y-auto rounded-t-3xl pb-safe animate-sheet-up",
+          // Scrolls up and down only: never sideways, even if something inside is too wide.
+          "max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y rounded-t-3xl pb-safe animate-sheet-up",
           "sm:max-w-md sm:rounded-3xl sm:pb-0 sm:animate-rise",
           className,
         )}

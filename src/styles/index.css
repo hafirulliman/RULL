@@ -147,6 +147,22 @@
     @apply bg-bg text-fg font-sans antialiased;
     min-height: 100dvh;
     overscroll-behavior-y: none;
+    /* The app never moves sideways like a web page. */
+    overflow-x: clip;
+  }
+  /* iPhone Safari gives date and time inputs their own minimum width, which
+     pushed forms wider than the screen. Keep them inside their box. */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"] {
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
   }
   /* Amounts and other numbers line up in columns. */
   .tabular {

@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, HandCoins, Info, Landmark, Plus, Scale } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Eye, EyeOff, HandCoins, Info, Landmark, Plus, Scale } from "lucide-react";
 import { lazy, Suspense, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { addMonths, parseISODate, periodLabels, resolvePeriod, startOfMonth, toISODate, type PeriodPreset } from "@/lib/dates";
 import { friendlyError } from "@/lib/errors";
-import { formatMoney, toUnits } from "@/lib/money";
+import { formatMoney as showMoney, toUnits } from "@/lib/money";
+import { HIDDEN_AMOUNT, useHideAmounts } from "@/lib/hideAmounts";
 import { useWs } from "@/lib/wsQuery";
 import { useProfile } from "@/features/account/api";
 import { AccountBalance, accountIcons, useBalanceTotal } from "@/features/accounts/AccountsPage";
@@ -34,14 +35,14 @@ function greeting(date = new Date()): string {
   return "Good evening";
 }
 
-function Stat({ label, value, icon, tone, hint }: { label: string; value: ReactNode; icon: ReactNode; tone?: "positive" | "negative"; hint?: ReactNode }) {
+function Stat({ label, value, icon, tone, hint, masked }: { label: string; value: ReactNode; icon: ReactNode; tone?: "positive" | "negative"; hint?: ReactNode; masked?: boolean }) {
   return (
     <Card className="p-4">
       <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
         {icon}
         {label}
       </p>
-      <p className={cn("mt-1.5 truncate text-xl font-semibold tracking-tight tabular sm:text-2xl", tone === "negative" && "text-negative")}>{value}</p>
+      <p data-masked={masked || undefined} className={cn("mt-1.5 truncate text-xl font-semibold tracking-tight tabular sm:text-2xl", tone === "negative" && !masked && "text-negative")}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
     </Card>
   );
@@ -80,6 +81,8 @@ export function DashboardPage() {
   const budgets = useBudgetProgress(thisMonth);
   const recurring = useRecurring();
   const total = useBalanceTotal(accounts.data);
+  const [hidden, setHidden] = useHideAmounts();
+  const formatMoney: typeof showMoney = (...args) => (hidden ? HIDDEN_AMOUNT : showMoney(...args));
 
   const firstName = profile.data?.display_name.split(/\s+/)[0];
   const sBase = summary.data?.[0];
@@ -145,7 +148,7 @@ export function DashboardPage() {
   }
 
   return (
-    <>
+    <div data-hide-amounts={hidden || undefined}>
       {header}
 
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -157,11 +160,26 @@ export function DashboardPage() {
         <Card className="relative overflow-hidden p-5 sm:p-6 animate-rise">
           <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-gradient-to-br from-[#F2B33D]/30 to-brand/25 blur-2xl" />
           <div className="relative">
-            <p className="text-sm font-medium text-muted">Total balance</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium text-muted">Total balance</p>
+              <button
+                type="button"
+                onClick={() => setHidden(!hidden)}
+                aria-pressed={hidden}
+                aria-label={hidden ? "Show amounts" : "Hide amounts"}
+                title={hidden ? "Show amounts" : "Hide amounts"}
+                className="-m-2.5 grid size-11 place-items-center rounded-full text-muted hover:bg-surface hover:text-fg"
+              >
+                {hidden ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+              </button>
+            </div>
             {!ready ? (
               <Skeleton className="mt-2 h-10 w-48" />
             ) : (
-              <p className={cn("mt-1 text-[2.1rem] font-semibold leading-tight tracking-tight tabular sm:text-[2.5rem]", toUnits(total) < 0n && "text-negative")}>
+              <p
+                data-masked={hidden || undefined}
+                className={cn("mt-1 text-[2.1rem] font-semibold leading-tight tracking-tight tabular sm:text-[2.5rem]", toUnits(total) < 0n && !hidden && "text-negative")}
+              >
                 {formatMoney(total)}
               </p>
             )}
@@ -185,10 +203,11 @@ export function DashboardPage() {
             Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-card" />)
           ) : (
             <>
-              <Stat label="Income" icon={<ArrowDownLeft className="size-4 text-positive" />} value={formatMoney(sBase?.income ?? 0)} />
-              <Stat label="Expenses" icon={<ArrowUpRight className="size-4 text-negative" />} value={formatMoney(sBase?.expense ?? 0)} />
+              <Stat label="Income" masked={hidden} icon={<ArrowDownLeft className="size-4 text-positive" />} value={formatMoney(sBase?.income ?? 0)} />
+              <Stat label="Expenses" masked={hidden} icon={<ArrowUpRight className="size-4 text-negative" />} value={formatMoney(sBase?.expense ?? 0)} />
               <Stat
                 label={isBusiness ? "Profit" : "Net"}
+                masked={hidden}
                 icon={<Scale className="size-4 text-muted" />}
                 value={formatMoney(sBase?.net ?? 0, { sign: "always" })}
                 tone={toUnits(sBase?.net ?? 0) < 0n ? "negative" : undefined}
@@ -197,12 +216,13 @@ export function DashboardPage() {
               {isBusiness ? (
                 <Stat
                   label="Owner drawings"
+                  masked={hidden}
                   icon={<HandCoins className="size-4 text-muted" />}
                   value={formatMoney(sBase?.owner_drawings ?? 0)}
                   hint="Not a business expense"
                 />
               ) : (
-                <Stat label="Transactions" icon={<Info className="size-4 text-muted" />} value={String(sBase?.transaction_count ?? 0)} hint={periodLabels[preset]} />
+                <Stat label="Transactions" masked icon={<Info className="size-4 text-muted" />} value={String(sBase?.transaction_count ?? 0)} hint={periodLabels[preset]} />
               )}
             </>
           )}
@@ -303,6 +323,6 @@ export function DashboardPage() {
           </Card>
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatMoney, sumAmounts, toUnits } from "@/lib/money";
+import { HIDDEN_AMOUNT, useHideAmounts } from "@/lib/hideAmounts";
 import { CategoryIcon } from "@/features/categories/icons";
 import { useCategoryTotals } from "./api";
 
@@ -21,10 +22,11 @@ export function CategoryBars({ from, to, query }: { from: string; to: string; qu
   ];
   const max = items.reduce((m, i) => (toUnits(i.total) > m ? toUnits(i.total) : m), 0n);
   const total = sumAmounts(rows.map((r) => r.total));
+  const [hidden] = useHideAmounts();
 
   return (
     <Card className="pb-3">
-      <CardHeader title="Spending by category" description={rows.length ? `${formatMoney(total)} in total` : undefined} />
+      <CardHeader title="Spending by category" description={rows.length ? `${hidden ? HIDDEN_AMOUNT : formatMoney(total)} in total` : undefined} />
       {q.isPending ? (
         <div className="space-y-3 px-5 pt-4">
           {Array.from({ length: 4 }, (_, i) => (
@@ -60,7 +62,7 @@ export function CategoryBars({ from, to, query }: { from: string; to: string; qu
                   <Link
                     to={`/transactions?type=expense&category=${i.id}&${query}`}
                     className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface"
-                    title={`${i.name}: ${formatMoney(i.total)}`}
+                    title={hidden ? i.name : `${i.name}: ${formatMoney(i.total)}`}
                   >
                     {body}
                   </Link>

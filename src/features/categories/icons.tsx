@@ -327,8 +327,12 @@ export const iconGroups: Record<Enums<"category_kind">, IconGroup[]> = {
 };
 
 export const categoryColors = [
+  // Existing colours first (saved on categories); new shades after.
   "#E45D29", "#D97706", "#A16207", "#17924F", "#0D9488", "#0891B2", "#2563EB",
   "#4F46E5", "#7C3AED", "#A21CAF", "#DB2777", "#DC2626", "#64748B", "#9A9AA3",
+  "#F97316", "#F59E0B", "#CA8A04", "#84CC16", "#10B981", "#14B8A6", "#06B6D4",
+  "#0EA5E9", "#60A5FA", "#8B5CF6", "#C084FC", "#EC4899", "#F43F5E", "#E11D48",
+  "#92400E", "#78716C", "#334155",
 ];
 
 export function CategoryIcon({

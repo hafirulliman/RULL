@@ -132,11 +132,12 @@ export function RecurringForm({ existing, onDone }: { existing?: Recurring; onDo
           <option value="yearly">Yearly</option>
         </Select>
         <Field
-          label={`Every … ${Number(interval) === 1 ? one : many}`}
+          label="Repeat every"
           inputMode="numeric"
           value={interval}
           onChange={(e) => setInterval(e.target.value.replace(/\D/g, ""))}
           error={errors.interval}
+          hint={Number(interval) > 1 ? `Every ${Number(interval)} ${many}` : Number(interval) === 1 ? `Every ${one}` : undefined}
         />
       </div>
       <div className="grid grid-cols-2 gap-3">

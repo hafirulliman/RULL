@@ -10,7 +10,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/cn";
-import { today } from "@/lib/dates";
+import { nowTime, today } from "@/lib/dates";
 import { financeError, friendlyError } from "@/lib/errors";
 import { amountToInput, parseAmountInput } from "@/lib/money";
 import { accountTypeLabel, useAccounts } from "@/features/accounts/api";
@@ -77,6 +77,8 @@ export function TransactionForm({
   const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : defaults?.amount ? amountToInput(defaults.amount) : "");
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
   const [date, setDate] = useState(existing?.date ?? defaults?.date ?? today());
+  // A new transaction starts at the current time; an older one keeps its time (or none).
+  const [time, setTime] = useState(existing ? (existing.time_of_day ?? "").slice(0, 5) : nowTime());
   const [description, setDescription] = useState(existing?.description ?? defaults?.description ?? "");
   const [notes, setNotes] = useState(existing?.notes ?? "");
   // Tags are no longer shown in the form; tags saved earlier are kept as they are.
@@ -129,6 +131,7 @@ export function TransactionForm({
           category_id: type === "transfer" ? null : categoryId,
           amount: parsed.value,
           date,
+          time_of_day: time || null,
           description: desc,
           notes: notes.trim() || null,
           tags,
@@ -257,17 +260,18 @@ export function TransactionForm({
         </fieldset>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[1.4fr_1fr] gap-3">
         <Field label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} max="2200-12-31" />
-        <Field
-          label="Description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder={type === "transfer" ? `Transfer to ${toAccount?.name ?? "…"}` : selectedCategory?.name ?? "e.g. Lunch at Nasi Kandar"}
-          maxLength={200}
-          error={errors.description}
-        />
+        <Field label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
       </div>
+      <Field
+        label="Description"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder={type === "transfer" ? `Transfer to ${toAccount?.name ?? "…"}` : selectedCategory?.name ?? "e.g. Lunch at Nasi Kandar"}
+        maxLength={200}
+        error={errors.description}
+      />
 
       <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Optional" />
 

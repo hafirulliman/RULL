@@ -1,6 +1,6 @@
 import { ArrowRight, Paperclip, Repeat } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { formatDayShort } from "@/lib/dates";
+import { formatDayShort, formatTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { AccountWithBalance } from "@/features/accounts/api";
 import type { Category } from "@/features/categories/api";
@@ -68,6 +68,8 @@ export function TransactionRow({
         </span>
         {excluded ? (
           <span className="block text-xs text-subtle">Not in totals</span>
+        ) : "time_of_day" in t && t.time_of_day ? (
+          <span className="block text-xs text-subtle tabular">{formatTime(t.time_of_day)}</span>
         ) : null}
       </span>
     </button>

@@ -762,3 +762,11 @@ change (another user's ids are ignored; `anon` cannot call it). If the migration
 has not been run yet, the app falls back to one update per row. The icon picker
 offers a separate, grouped icon set for income and for expense categories; icon
 names stored in the database are never removed.
+
+### Transaction time (`…20270101000100_transaction_time.sql`)
+
+Adds a nullable `transactions.time_of_day`. New transactions default to the
+current time (editable, can be cleared); older rows and payments recorded from
+Recurring have none. Lists sort by date, then time, then when the row was
+created. Until the migration is run, the app sorts and saves without the time
+(it detects the missing column), so nothing breaks.

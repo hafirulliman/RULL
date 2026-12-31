@@ -908,6 +908,7 @@ export type Database = {
           notes: string | null;
           occurrence_date: string | null;
           recurring_id: string | null;
+          time_of_day: string | null;
           transfer_account_id: string | null;
           type: Database["public"]["Enums"]["transaction_type"];
           updated_at: string;
@@ -926,6 +927,7 @@ export type Database = {
           notes?: string | null;
           occurrence_date?: string | null;
           recurring_id?: string | null;
+          time_of_day?: string | null;
           transfer_account_id?: string | null;
           type: Database["public"]["Enums"]["transaction_type"];
           updated_at?: string;
@@ -943,6 +945,7 @@ export type Database = {
           notes?: string | null;
           occurrence_date?: string | null;
           recurring_id?: string | null;
+          time_of_day?: string | null;
           transfer_account_id?: string | null;
           type?: Database["public"]["Enums"]["transaction_type"];
           updated_at?: string;

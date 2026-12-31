@@ -33,6 +33,19 @@ export function today(): string {
   return toISODate(new Date());
 }
 
+/** The current local time as "HH:MM" (for a time input). */
+export function nowTime(d = new Date()): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "14:30" or "14:30:00" → "2:30 PM". Empty for a missing time. */
+export function formatTime(time: string | null | undefined): string {
+  const m = time ? /^(\d{2}):(\d{2})/.exec(time) : null;
+  if (!m) return "";
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
 export function startOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }

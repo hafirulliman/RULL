@@ -165,3 +165,42 @@ export function useDeleteTransaction() {
     onSuccess: invalidate,
   });
 }
+
+export interface TotalsRow {
+  type: TransactionType;
+  amount: number;
+  category_id: string | null;
+}
+
+/**
+ * Every transaction matching the Activity filters (type, amount, category only),
+ * read in pages of 1,000, so totals cover the whole result and not only the
+ * rows on screen.
+ */
+export function useTransactionTotals(filters: TransactionFilters, enabled: boolean) {
+  const { wsId, key } = useWs();
+  const { sort: _sort, ...f } = filters;
+  return useQuery({
+    queryKey: key("transactions", "totals", f),
+    enabled,
+    queryFn: async () => {
+      const PAGE_SIZE = 1000;
+      const out: TotalsRow[] = [];
+      for (let offset = 0; offset < 50_000; offset += PAGE_SIZE) {
+        let q = getSupabase().from("transactions").select("type, amount, category_id").eq("workspace_id", wsId);
+        if (f.from) q = q.gte("date", f.from);
+        if (f.to) q = q.lte("date", f.to);
+        if (f.type) q = q.eq("type", f.type);
+        if (f.categoryId) q = q.eq("category_id", f.categoryId);
+        if (f.accountId) q = q.or(`account_id.eq.${f.accountId},transfer_account_id.eq.${f.accountId}`);
+        const s = f.search ? cleanSearch(f.search) : "";
+        if (s) q = q.or(`description.ilike.*${s}*,notes.ilike.*${s}*`);
+        const { data, error } = await q.order("id").range(offset, offset + PAGE_SIZE - 1);
+        if (error) throw error;
+        out.push(...(data ?? []));
+        if ((data ?? []).length < PAGE_SIZE) break;
+      }
+      return out;
+    },
+  });
+}

@@ -13,7 +13,8 @@ import { formatDay, resolvePeriod } from "@/lib/dates";
 import { friendlyError } from "@/lib/errors";
 import { useLookups } from "@/features/finance/lookups";
 import { useWs } from "@/lib/wsQuery";
-import { useTransactions, type SortKey, type TransactionFilters, type TransactionType } from "./api";
+import { useTransactionTotals, useTransactions, type SortKey, type TransactionFilters, type TransactionType } from "./api";
+import { formatMoney, fromUnits, toUnits } from "@/lib/money";
 import { TransactionRow } from "./TransactionRow";
 import { useTransactionSheet } from "./TransactionSheet";
 
@@ -72,6 +73,23 @@ export function TransactionsPage() {
   const count = tx.data?.pages[0]?.count ?? 0;
   const activeFilterCount = [type, accountId, categoryId].filter(Boolean).length + (sort !== "date_desc" ? 1 : 0);
   const anyFilter = activeFilterCount > 0 || !!filters.search || period !== "all";
+
+  // Totals for everything the filters match (not only the rows loaded so far).
+  const totalsQuery = useTransactionTotals(filters, anyFilter && ready);
+  const totals = useMemo(() => {
+    if (!totalsQuery.data) return null;
+    let inc = 0n, exp = 0n, moved = 0n, skipped = 0, transfers = 0;
+    for (const t of totalsQuery.data) {
+      const cat = t.category_id ? categoryMap.get(t.category_id) : undefined;
+      if (t.type === "transfer") {
+        transfers++;
+        moved += toUnits(t.amount);
+      } else if (cat && cat.treatment !== "normal") skipped++;
+      else if (t.type === "income") inc += toUnits(t.amount);
+      else exp += toUnits(t.amount);
+    }
+    return { inc, exp, moved, skipped, transfers, n: totalsQuery.data.length };
+  }, [totalsQuery.data, categoryMap]);
 
   const groups = useMemo(() => {
     if (!sort.startsWith("date")) return [{ key: "all", label: "", items: rows }];
@@ -198,6 +216,7 @@ export function TransactionsPage() {
             <X className="size-3.5" /> Clear filters
           </button>
         )}
+        {anyFilter && totals && totals.n > 0 && <FilterTotals totals={totals} type={type || undefined} />}
       </div>
 
       {tx.isError ? (
@@ -261,5 +280,58 @@ export function TransactionsPage() {
         </div>
       )}
     </>
+  );
+}
+
+function FilterTotals({
+  totals: t,
+  type,
+}: {
+  totals: { inc: bigint; exp: bigint; moved: bigint; skipped: number; transfers: number; n: number };
+  type: TransactionType | undefined;
+}) {
+  const line = (label: string, value: string, tone?: "positive" | "negative" | "muted", strong?: boolean) => (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className={cn("text-sm", strong ? "font-semibold text-fg" : "text-muted")}>{label}</span>
+      <span
+        className={cn(
+          "tabular font-semibold",
+          strong ? "text-lg" : "text-[15px]",
+          tone === "positive" && "text-positive",
+          tone === "negative" && "text-negative",
+          tone === "muted" && "text-muted",
+        )}
+      >
+        {value}
+      </span>
+    </div>
+  );
+  const net = t.inc - t.exp;
+  const notes = [
+    t.transfers > 0 && type !== "transfer" && `${t.transfers} transfer${t.transfers === 1 ? "" : "s"} between your accounts not counted`,
+    t.skipped > 0 && `${t.skipped} marked "Not in totals" not counted`,
+  ].filter(Boolean) as string[];
+  return (
+    <Card className="space-y-1.5 p-4" aria-live="polite">
+      <p className="text-xs font-medium text-subtle">
+        Total of {t.n} matching {t.n === 1 ? "transaction" : "transactions"}
+      </p>
+      {type === "expense" ? (
+        line("Total spent", formatMoney(fromUnits(-t.exp)), "negative", true)
+      ) : type === "income" ? (
+        line("Total received", formatMoney(fromUnits(t.inc), { sign: "always" }), "positive", true)
+      ) : type === "transfer" ? (
+        line("Total transferred", formatMoney(fromUnits(t.moved), { sign: "never" }), "muted", true)
+      ) : (
+        <>
+          {line("Money in", formatMoney(fromUnits(t.inc), { sign: "always" }), "positive")}
+          {line("Money out", formatMoney(fromUnits(-t.exp)), t.exp ? "negative" : undefined)}
+          <div className="border-t border-border pt-1.5">
+            {line("Net", formatMoney(fromUnits(net), { sign: "always" }), net < 0n ? "negative" : net > 0n ? "positive" : undefined, true)}
+          </div>
+        </>
+      )}
+      {notes.length > 0 && <p className="pt-0.5 text-xs text-subtle">{notes.join(" · ")}</p>}
+    </Card>
   );
 }

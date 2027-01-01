@@ -197,6 +197,7 @@
 .rull-splash {
   position: fixed;
   inset: 0;
+  z-index: 100;
   display: grid;
   place-items: center;
   background: var(--color-bg);
@@ -204,9 +205,56 @@
 .rull-splash img {
   border-radius: 22%;
   box-shadow: var(--shadow-pop);
-  animation: rull-pulse 1.6s ease-in-out infinite;
+  /* Only pulses if loading takes a while, so the start matches the still
+     iPhone startup image exactly. */
+  animation: rull-pulse 1.6s ease-in-out 1.2s infinite;
 }
 @keyframes rull-pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(0.96); opacity: 0.85; }
+}
+
+/* ---------------------------------------------------------- opening animation
+   See lib/intro.ts. The tile eases back and fades, the backdrop fades a beat
+   later, and the first screen rises in, piece by piece. */
+@keyframes rull-intro-logo {
+  to { transform: scale(0.8) translateY(-6px); opacity: 0; }
+}
+@keyframes rull-intro-bg {
+  to { opacity: 0; }
+}
+@keyframes rull-intro-rise {
+  from { transform: translateY(16px); opacity: 0; }
+}
+@keyframes rull-intro-fade {
+  from { opacity: 0; }
+}
+#rull-intro.rull-intro-out {
+  pointer-events: none;
+  animation: rull-intro-bg 420ms cubic-bezier(0.4, 0, 0.2, 1) 150ms forwards;
+}
+#rull-intro.rull-intro-out img {
+  animation: rull-intro-logo 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+html.rull-intro header,
+html.rull-intro nav,
+html.rull-intro aside {
+  animation: rull-intro-fade 420ms ease-out 200ms both;
+}
+html.rull-intro main > div > div > *,
+html.rull-intro #root form {
+  animation: rull-intro-rise 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: 220ms;
+}
+html.rull-intro main > div > div > :nth-child(2) { animation-delay: 270ms; }
+html.rull-intro main > div > div > :nth-child(3) { animation-delay: 320ms; }
+html.rull-intro main > div > div > :nth-child(4) { animation-delay: 370ms; }
+html.rull-intro main > div > div > :nth-child(5) { animation-delay: 420ms; }
+html.rull-intro main > div > div > :nth-child(n + 6) { animation-delay: 470ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  #rull-intro.rull-intro-out,
+  #rull-intro.rull-intro-out img { animation: rull-intro-bg 200ms linear forwards; }
+  html.rull-intro header, html.rull-intro nav, html.rull-intro aside,
+  html.rull-intro main > div > div > *, html.rull-intro #root form { animation: none; }
 }

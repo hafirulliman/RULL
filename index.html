@@ -54,17 +54,19 @@
       /* Inline so the splash renders before the app's CSS bundle loads. */
       html { background: #ffffff; }
       html.dark { background: #131315; }
-      .rull-splash { position: fixed; inset: 0; display: grid; place-items: center; }
+      .rull-splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #ffffff; }
+      html.dark .rull-splash { background: #131315; }
       .rull-splash img { border-radius: 22%; box-shadow: 0 12px 32px -8px rgb(16 16 20 / 0.18); }
     </style>
   </head>
   <body>
-    <!-- Splash: visible until React mounts and replaces #root's content. -->
-    <div id="root">
-      <div class="rull-splash" aria-label="Loading RULL" role="status">
-        <img src="/brand/rull-icon-192.webp" alt="" width="88" height="88" />
-      </div>
+    <!-- Opening screen: the same 88 px tile as the iPhone startup image, so the
+         hand-over is seamless. Kept outside #root; lib/intro.ts fades it out
+         once the first screen is ready. -->
+    <div id="rull-intro" class="rull-splash" aria-label="Loading RULL" role="status">
+      <img src="/brand/rull-icon-192.webp" alt="" width="88" height="88" />
     </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

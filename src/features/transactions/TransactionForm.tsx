@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { nowTime, today } from "@/lib/dates";
 import { financeError, friendlyError } from "@/lib/errors";
 import { amountToInput, parseAmountInput } from "@/lib/money";
+import { evaluate, isExpression } from "@/lib/calc";
 import { accountTypeLabel, useAccounts } from "@/features/accounts/api";
 import { useCategories } from "@/features/categories/api";
 import { CategoryIcon } from "@/features/categories/icons";
@@ -104,7 +105,10 @@ export function TransactionForm({
     e.preventDefault();
     const next: Record<string, string> = {};
     if (!account) next.account = "Choose an account.";
-    const parsed = parseAmountInput(amount);
+    // A sum still in the box (e.g. 45+12.5) is worked out first.
+    const worked = isExpression(amount) ? evaluate(amount) : amount;
+    const parsed = worked === null ? ({ ok: false, error: "Check the sum in the amount." } as const) : parseAmountInput(worked);
+    if (worked !== null && worked !== amount) setAmount(worked);
     if (!parsed.ok) next.amount = parsed.error;
     if (type === "transfer") {
       if (!toAccount) next.toAccount = "Choose where the money goes.";
@@ -191,6 +195,7 @@ export function TransactionForm({
         error={errors.amount}
         label="Amount"
         autoFocus={!existing}
+        calculator
       />
 
       <div className={cn("grid gap-3", type === "transfer" && "sm:grid-cols-2")}>

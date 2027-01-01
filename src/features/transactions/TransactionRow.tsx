@@ -59,6 +59,7 @@ export function TransactionRow({
           className={cn(
             "block text-[15px] font-semibold tabular",
             t.type === "income" && !excluded && "text-positive",
+            t.type === "expense" && !excluded && "text-negative",
             isTransfer && "text-muted",
           )}
         >

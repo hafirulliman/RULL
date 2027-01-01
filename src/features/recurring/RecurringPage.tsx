@@ -59,7 +59,7 @@ export function RecurringItem({ r, onEdit, compact }: { r: Recurring; onEdit?: (
             {r.next_due_date ? ` · next ${formatDate(r.next_due_date)}` : ""}
           </span>
         </span>
-        <span className={cn("shrink-0 text-[15px] font-semibold tabular", r.type === "income" && "text-positive")}>
+        <span className={cn("shrink-0 text-[15px] font-semibold tabular", r.type === "income" && "text-positive", r.type === "expense" && "text-negative", r.type === "transfer" && "text-muted")}>
           {formatMoney(r.type === "expense" ? -r.amount : r.amount, { sign: r.type === "income" ? "always" : "auto" })}
         </span>
       </button>

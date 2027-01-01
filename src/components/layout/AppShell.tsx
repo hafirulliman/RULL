@@ -115,6 +115,7 @@ function BottomNav() {
                       type="button"
                       onClick={() => sheet.openNew()}
                       aria-label="Add transaction"
+                      data-intro-target
                       className="grid size-12 -translate-y-1 place-items-center rounded-2xl bg-brand-solid text-brand-fg shadow-[0_6px_16px_-4px] shadow-brand/50 transition-transform active:scale-95"
                     >
                       <Plus className="size-6" strokeWidth={2.4} />

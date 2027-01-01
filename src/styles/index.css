@@ -236,6 +236,10 @@
 #rull-intro.rull-intro-out img {
   animation: rull-intro-logo 380ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
+/* Flying to the + button: only the backdrop fades; the tile travels (intro.ts). */
+#rull-intro.rull-intro-fly {
+  animation: rull-intro-bg 380ms ease-out 120ms forwards;
+}
 html.rull-intro header,
 html.rull-intro nav,
 html.rull-intro aside {
